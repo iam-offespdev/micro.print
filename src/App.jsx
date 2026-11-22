@@ -30,6 +30,7 @@ export default function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [bannerNotice, setBannerNotice] = useState(null);
 
   // Source PDF document state
   const [sourcePdfBytes, setSourcePdfBytes] = useState(null);
@@ -239,10 +240,15 @@ export default function App() {
   };
 
   // Handle AI Generated Notes
-  const handleApplyGeneratedNotes = async ({ title, subtitle, content, unitsCount }) => {
+  const handleApplyGeneratedNotes = async ({ title, subtitle, content, unitsCount, notification }) => {
     try {
       setIsProcessing(true);
       setStatusMessage('Formatting AI notes into micro cheat sheets...');
+
+      if (notification) {
+        setBannerNotice(notification);
+        setTimeout(() => setBannerNotice(null), 8000);
+      }
 
       setSyllabusTitle(title);
       setSyllabusSubtitle(subtitle);
@@ -400,6 +406,20 @@ export default function App() {
       <div className="bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-slate-900 border-b border-purple-900/40 px-4 py-2 text-center text-xs font-semibold text-purple-200 tracking-wide">
         <span>Created by Abhishek.</span>
       </div>
+
+      {/* Auto-Fallback Notification Banner */}
+      {bannerNotice && (
+        <div className="bg-gradient-to-r from-amber-950/90 via-amber-900/80 to-slate-900 border-b border-amber-600/50 px-4 py-2.5 text-center text-xs text-amber-200 flex items-center justify-center gap-2 animate-fade-in shadow-lg">
+          <Sparkles className="w-4 h-4 text-amber-400 shrink-0 animate-spin-slow" />
+          <span className="font-medium">{bannerNotice}</span>
+          <button
+            onClick={() => setBannerNotice(null)}
+            className="ml-3 px-1.5 py-0.5 rounded text-amber-400 hover:text-white hover:bg-amber-900/50 text-[11px]"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Main App Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">

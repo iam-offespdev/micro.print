@@ -307,6 +307,132 @@ const KNOWLEDGE_BASE = {
         "First Shifting Theorem: If L{f(t)} = F(s), then L{e^(at) * f(t)} = F(s - a)."
       ]
     }
+  ],
+  physics: [
+    {
+      title: "Kinematics, Work & Dynamics",
+      points: [
+        "Kinematic Equations: v = u + at, s = ut + 0.5at^2, v^2 = u^2 + 2as. Trajectory: y = x*tan(theta) - (gx^2)/(2u^2*cos^2(theta)).",
+        "Work-Energy Theorem: W_net = Delta K = 0.5m(v^2 - u^2). Conservative forces satisfy curl(F) = 0, F = -grad(U).",
+        "Momentum & Collisions: Elastic (p and K conserved, e=1); Inelastic (p conserved, K lost, 0<=e<1); Perfectly inelastic (stick together, e=0).",
+        "Rotational Dynamics: Torque tau = I*alpha = dL/dt. Moment of inertia: Cylinder MR^2/2, Sphere 2/5 MR^2, Ring MR^2.",
+        "Simple Harmonic Motion (SHM): a = -omega^2 * x. Period T = 2*pi*sqrt(m/k) = 2*pi*sqrt(L/g) for simple pendulum."
+      ]
+    },
+    {
+      title: "Thermodynamics & Kinetic Theory",
+      points: [
+        "First Law: Delta Q = Delta U + Delta W = n*C_v*Delta T + P*Delta V. For adiabatic process: P*V^gamma = const, Delta Q = 0.",
+        "Carnot Engine: Efficiency eta = 1 - T_cold/T_hot = W/Q_in. Maximum theoretical efficiency for heat engine.",
+        "Second Law & Entropy: Delta S = int dQ_rev/T >= 0 for isolated system. Clausius inequality: oint dQ/T <= 0.",
+        "Kinetic Theory of Gases: P = 1/3 * rho * v_rms^2. Average kinetic energy per molecule = 3/2 * k_B * T.",
+        "Degrees of Freedom (f): Monoatomic f=3 (gamma=5/3), Diatomic f=5 (gamma=7/5), Polyatomic f=6 (gamma=4/3)."
+      ]
+    },
+    {
+      title: "Electrostatics & Magnetism",
+      points: [
+        "Coulomb's & Gauss's Law: F = k*q1*q2/r^2. Flux Phi = oint E . dA = q_enc / epsilon_0.",
+        "Capacitance: C = epsilon_0 * A / d. Energy stored U = 0.5 * C * V^2 = Q^2 / (2C). With dielectric K: C' = K*C.",
+        "Biot-Savart & Ampere's Law: dB = (mu_0 / 4pi) * (I dl x r) / r^3. oint B . dl = mu_0 * I_enc. Long wire B = mu_0*I / (2pi*r).",
+        "Lorentz Force: F = q(E + v x B). Charge in B field moves in helix/circle: radius r = mv / (qB), cyclotron freq f = qB / (2pi*m).",
+        "Faraday's Law & Lenz's Law: EMF = -dPhi_B / dt = -L * dI/dt. Energy density of magnetic field u_B = B^2 / (2*mu_0)."
+      ]
+    },
+    {
+      title: "Optics & Modern Physics",
+      points: [
+        "Snell's Law: n1*sin(theta1) = n2*sin(theta2). Total Internal Reflection (TIR) for theta > theta_c = arcsin(n2/n1).",
+        "Lens & Mirror Maker: 1/f = 1/v - 1/u (lens); 1/f = 1/v + 1/u (mirror). Magnification m = v/u (lens) = -v/u (mirror).",
+        "Interference & Diffraction: YDSE fringe width beta = lambda*D / d. Single slit diffraction minima: a*sin(theta) = n*lambda.",
+        "Photoelectric Effect: E = h*nu = Phi_0 + K_max. Stopping potential eV_0 = h*nu - Phi_0. Independent of light intensity.",
+        "de Broglie & Bohr Atom: lambda = h/p = h/sqrt(2mE). Bohr radius r_n = 0.529 * n^2/Z Angstrom. Energy E_n = -13.6 * Z^2/n^2 eV."
+      ]
+    }
+  ],
+  chemistry: [
+    {
+      title: "Chemical Kinetics & Equilibrium",
+      points: [
+        "Rate Law: Rate = k[A]^x[B]^y. Integrated rate: 1st order ln[A] = -kt + ln[A]_0, t_half = 0.693/k (independent of initial conc).",
+        "Arrhenius Equation: k = A * e^(-E_a / RT). ln(k2/k1) = (E_a / R) * (1/T1 - 1/T2). Catalysts lower E_a without shifting equilibrium.",
+        "Le Chatelier's Principle: System counteracts disturbance. Increase P shifts to fewer gas moles; increase T shifts endothermic.",
+        "Equilibrium Constant: K_p = K_c * (RT)^(Delta n_g). Delta G^o = -RT*ln(K). If Q < K -> forward reaction spontaneous.",
+        "Buffer Solutions: Henderson-Hasselbalch: pH = pKa + log([Conjugate Base]/[Acid]). Buffer capacity max at pH = pKa."
+      ]
+    },
+    {
+      title: "Thermodynamics & Electrochemistry",
+      points: [
+        "Gibbs Free Energy: Delta G = Delta H - T*Delta S. Delta G < 0 spontaneous; Delta H < 0 & Delta S > 0 always spontaneous at all T.",
+        "Nernst Equation: E_cell = E^o_cell - (0.0591 / n) * log(Q) at 298K. At equilibrium: E_cell = 0, E^o_cell = (0.0591/n)*log(K).",
+        "Faraday's Laws of Electrolysis: Mass deposited m = (M * I * t) / (n * F). 1 Faraday = 96,485 C/mol electrons.",
+        "Kohlrausch's Law: Limiting molar conductivity Lambda^o_m = sum of individual ionic molar conductivities at infinite dilution.",
+        "Standard Electrode Potentials: More positive E^o = stronger oxidizing agent (F2). More negative E^o = strong reducing agent (Li)."
+      ]
+    },
+    {
+      title: "Organic Reactions & Mechanisms",
+      points: [
+        "SN1 vs SN2: SN1 (two-step, carbocation intermediate, racemization, 3° > 2° > 1°); SN2 (one-step, backside attack, inversion, 1° > 2° > 3°).",
+        "E1 vs E2 Elimination: Zaitsev's Rule (more substituted alkene is major product); Hofmann product favored with bulky bases (t-BuOK).",
+        "Electrophilic Aromatic Substitution (EAS): Nitration (HNO3/H2SO4, NO2+), Halogenation (FeBr3, Br+), Friedel-Crafts Alkylation/Acylation.",
+        "Directing Groups: Ortho/Para directors (-OH, -NH2, -R, activating; halogens deactivating); Meta directors (-NO2, -COOH, -CHO, deactivating).",
+        "Carbonyl Reactions: Nucleophilic addition (Aldol condensation, Cannizzaro for alpha-H-free aldehydes, Grignard reagents form alcohols)."
+      ]
+    },
+    {
+      title: "Periodic Trends & Coordination Chemistry",
+      points: [
+        "Periodic Trends: Atomic radius decreases across period, increases down group. Ionization energy & Electronegativity increase across period.",
+        "Crystal Field Theory (CFT): Octahedral field splits d-orbitals into t2g (lower, 3 orbitals) and eg (higher, 2 orbitals). Delta_o.",
+        "Spectrochemical Series: I- < Br- < Cl- < F- < OH- < H2O < NH3 < en < CN- < CO (Strong field ligands cause pairing, low spin).",
+        "Isomerism: Structural (ionization, hydrate, linkage e.g. SCN vs NCS) and Stereoisomerism (geometrical cis/trans, optical enant).",
+        "VSEPR Geometry: Linear (sp, 180°), Trigonal planar (sp2, 120°), Tetrahedral (sp3, 109.5°), Trigonal bipyramidal (sp3d), Octahedral (sp3d2)."
+      ]
+    }
+  ],
+  python: [
+    {
+      title: "Core Syntax, Data Types & Slicing",
+      points: [
+        "Data Types: Mutable (list, dict, set); Immutable (int, float, str, tuple, frozenset). id() checks memory identity.",
+        "Slicing Syntax: seq[start:stop:step]. seq[::-1] reverses sequence in O(n) time and memory.",
+        "List Comprehensions: [expr for item in iterable if condition]. Faster than standard for-loops due to C-level optimization.",
+        "Dictionary & Set Lookups: O(1) average time complexity via hash table; keys must be hashable (implement __hash__ and __eq__).",
+        "*args & **kwargs: *args unpacks positional arguments as a tuple; **kwargs unpacks keyword arguments as a dictionary."
+      ]
+    },
+    {
+      title: "Object-Oriented Programming (OOP)",
+      points: [
+        "Dunder Methods: __init__ (constructor), __str__ (user readable), __repr__ (developer inspection), __len__, __getitem__.",
+        "Inheritance & MRO: Method Resolution Order follows C3 linearization. Inspect with Class.mro() or Class.__mro__. super() calls parent.",
+        "@classmethod vs @staticmethod: @classmethod receives 'cls' (factory methods); @staticmethod is plain function inside namespace.",
+        "Encapsulation: Single underscore _protected (convention); Double underscore __private triggers name mangling (_ClassName__var).",
+        "@property Decorator: Turns method into getter; pair with @prop.setter and @prop.deleter for clean Pythonic encapsulation."
+      ]
+    },
+    {
+      title: "Generators, Iterators & Decorators",
+      points: [
+        "Generator Functions: Use 'yield' keyword to produce lazy evaluation streams. Memory usage O(1) regardless of sequence size.",
+        "Iterators: Must implement __iter__() returning self and __next__() raising StopIteration when exhausted.",
+        "Decorators: Higher-order functions modifying function behavior. Use functools.wraps(fn) to preserve docstring and name.",
+        "Context Managers: with open(...) as f. Implements __enter__() and __exit__(exc_type, exc_val, exc_tb) for guaranteed cleanup.",
+        "itertools & collections: itertools.chain, combinations, permutations; collections.defaultdict, Counter, deque (O(1) pop/append both ends)."
+      ]
+    },
+    {
+      title: "AsyncIO, Multithreading & Memory",
+      points: [
+        "Global Interpreter Lock (GIL): Mutex preventing multiple native threads from executing Python bytecode simultaneously in CPython.",
+        "CPU-bound vs I/O-bound: Use multiprocessing for CPU-bound tasks (bypasses GIL); use asyncio or threading for I/O-bound.",
+        "async / await: Cooperative multitasking on single thread via event loop. Never use blocking I/O (time.sleep) inside async tasks.",
+        "Memory Management: Reference counting + generational cyclic garbage collector (gc module). sys.getrefcount() checks refs.",
+        "__slots__: Define __slots__ = ('x', 'y') to replace per-instance __dict__ with compact array, saving up to 40-50% RAM."
+      ]
+    }
   ]
 };
 
@@ -488,6 +614,12 @@ export function generateSmartNotesOffline(topic, unitsCount = 4) {
     matchedDomain = KNOWLEDGE_BASE.networks;
   } else if (lower.includes('math') || lower.includes('calculus') || lower.includes('matrix') || lower.includes('matrices') || lower.includes('integral')) {
     matchedDomain = KNOWLEDGE_BASE.math;
+  } else if (lower.includes('physic') || lower.includes('kinematic') || lower.includes('thermodynamic') || lower.includes('optics') || lower.includes('electromagnet')) {
+    matchedDomain = KNOWLEDGE_BASE.physics;
+  } else if (lower.includes('chem') || lower.includes('reaction') || lower.includes('equilibrium') || lower.includes('periodic') || lower.includes('organic')) {
+    matchedDomain = KNOWLEDGE_BASE.chemistry;
+  } else if (lower.includes('python') || lower.includes('oop') || lower.includes('django') || lower.includes('flask') || lower.includes('code')) {
+    matchedDomain = KNOWLEDGE_BASE.python;
   }
 
   const units = [];

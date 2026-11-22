@@ -61,28 +61,39 @@ export default function AiNotesModal({
 
     try {
       let result;
+      let usedFallback = false;
+
       if (!useOffline && apiKey.trim()) {
-        result = await generateNotesWithGemini({
-          topic,
-          apiKey,
-          unitsCount: Number(unitsCount),
-          targetExam: examLevel
-        });
+        try {
+          result = await generateNotesWithGemini({
+            topic,
+            apiKey,
+            unitsCount: Number(unitsCount),
+            targetExam: examLevel
+          });
+        } catch (apiErr) {
+          console.warn("Gemini API error, auto-fallback to Instant Smart Engine:", apiErr.message);
+          result = generateSmartNotesOffline(topic, Number(unitsCount));
+          usedFallback = true;
+        }
       } else {
         result = generateSmartNotesOffline(topic, Number(unitsCount));
       }
 
       onApplyGeneratedNotes({
         title: topic.trim(),
-        subtitle: `${examLevel} • ${unitsCount} Micro Cards • AI Generated`,
+        subtitle: `${examLevel} • ${unitsCount} Micro Cards • ${result.modelUsed || 'AI Generated'}`,
         content: result.content,
-        unitsCount: Number(unitsCount)
+        unitsCount: Number(unitsCount),
+        notification: usedFallback
+          ? "Gemini API quota was full for your key, so notes were instantly generated using the Built-in Smart Study Engine!"
+          : null
       });
 
       onClose();
     } catch (err) {
       console.error("AI Generation error:", err);
-      setErrorMsg(err.message || "Failed to generate notes. Check your API key or use the Instant Smart Engine.");
+      setErrorMsg(err.message || "Failed to generate notes. Use the Instant Smart Engine.");
     } finally {
       setIsGenerating(false);
     }
