@@ -336,7 +336,31 @@ Generate EXACTLY ${unitsCount} units now:`;
 }
 
 /**
- * Generates notes using Google Gemini API
+ * Query available models from user's Google Gemini API key
+ */
+export async function fetchAvailableModels(apiKey) {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey.trim()}`);
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData?.error?.message || `HTTP ${res.status}`;
+      return { models: [], error: msg };
+    }
+    const data = await res.json();
+    const list = (data.models || [])
+      .filter(m => {
+        const methods = m.supportedGenerationMethods || m.supportedActions || [];
+        return methods.includes('generateContent');
+      })
+      .map(m => m.name.replace(/^models\//, ''));
+    return { models: list, error: null };
+  } catch (err) {
+    return { models: [], error: err.message };
+  }
+}
+
+/**
+ * Generates notes using Google Gemini API with dynamic model discovery
  */
 export async function generateNotesWithGemini({
   topic,
@@ -350,70 +374,101 @@ export async function generateNotesWithGemini({
   }
 
   const prompt = createPrompt(topic, unitsCount, targetExam);
-  const modelsToTry = [model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-  let lastError = null;
+  const trimmedKey = apiKey.trim();
 
-  // 1. Try with GoogleGenAI official SDK
-  try {
-    const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
-    for (const m of modelsToTry) {
-      try {
-        const response = await ai.models.generateContent({
-          model: m,
-          contents: prompt,
-        });
+  // 1. Discover models available for this user's API key
+  const { models: availableModels, error: listError } = await fetchAvailableModels(trimmedKey);
 
-        if (response && response.text) {
-          return {
-            content: response.text.trim(),
-            modelUsed: m,
-            isAi: true
-          };
-        }
-      } catch (err) {
-        lastError = err;
-        console.warn(`SDK model ${m} call failed:`, err.message);
-      }
-    }
-  } catch (sdkErr) {
-    lastError = sdkErr;
+  if (listError && listError.toLowerCase().includes('api key not valid')) {
+    throw new Error("Invalid Gemini API Key. Please verify your key from Google AI Studio or use Instant Smart Engine.");
   }
 
-  // 2. Direct REST fallback if SDK had browser bundling or transport issue
-  for (const m of modelsToTry) {
+  // Modern 2025/2026 priority patterns (Fast, high token limit, responsive)
+  const priorityRegexes = [
+    /2\.5-flash-lite/i,
+    /2\.5-flash/i,
+    /2\.0-flash/i,
+    /3\.[0-9]-flash/i,
+    /flash-lite/i,
+    /flash/i,
+    /2\.5-pro/i,
+    /gemini/i
+  ];
+
+  let candidateModels = [];
+  if (availableModels.length > 0) {
+    // Sort user's available models by best speed & capability
+    candidateModels = [...availableModels].sort((a, b) => {
+      const scoreA = priorityRegexes.findIndex(r => r.test(a));
+      const scoreB = priorityRegexes.findIndex(r => r.test(b));
+      return (scoreA === -1 ? 999 : scoreA) - (scoreB === -1 ? 999 : scoreB);
+    });
+  } else {
+    // Current active 2025/2026 model candidates (No deprecated models)
+    candidateModels = [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash",
+      "gemini-3.6-flash",
+      "gemini-3.1-flash-lite",
+      "gemini-2.5-pro"
+    ];
+  }
+
+  if (model && !candidateModels.includes(model) && availableModels.length === 0) {
+    candidateModels.unshift(model);
+  }
+
+  let lastError = null;
+
+  for (const m of candidateModels) {
     try {
-      const restUrl = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey.trim()}`;
+      const restUrl = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${trimmedKey}`;
       const restRes = await fetch(restUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2 }
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 2048
+          }
         })
       });
 
       if (restRes.ok) {
         const data = await restRes.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
+        if (text && text.trim().length > 0) {
           return {
             content: text.trim(),
-            modelUsed: `${m} (REST)`,
+            modelUsed: m,
             isAi: true
           };
         }
       } else {
         const errJson = await restRes.json().catch(() => ({}));
-        if (errJson?.error?.message) {
-          lastError = new Error(errJson.error.message);
+        const rawMsg = errJson?.error?.message || `HTTP ${restRes.status}`;
+        console.warn(`Model ${m} failed:`, rawMsg);
+
+        if (rawMsg.toLowerCase().includes('api key not valid')) {
+          throw new Error("Invalid Gemini API Key. Please verify your key from Google AI Studio.");
         }
+        if (rawMsg.toLowerCase().includes('quota') || rawMsg.toLowerCase().includes('resourceexhausted')) {
+          throw new Error("Gemini API quota exceeded for your key. Use the Instant Smart Engine (No Key) to generate right now.");
+        }
+
+        lastError = new Error(rawMsg);
       }
-    } catch (restErr) {
-      lastError = restErr;
+    } catch (err) {
+      if (err.message.includes('Invalid Gemini API Key') || err.message.includes('quota exceeded')) {
+        throw err;
+      }
+      lastError = err;
     }
   }
 
-  throw lastError || new Error("Failed to generate with Gemini API. Check your API key.");
+  throw lastError || new Error("Failed to generate notes with Gemini API. Please use the Instant Smart Engine.");
 }
 
 /**

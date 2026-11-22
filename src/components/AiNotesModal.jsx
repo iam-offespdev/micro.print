@@ -243,10 +243,24 @@ export default function AiNotesModal({
             </p>
           </div>
 
-          {/* Error Message */}
+          {/* Error Message with One-Click Smart Fallback */}
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
-              {errorMsg}
+            <div className="p-3.5 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-xs space-y-2 animate-fade-in">
+              <div className="flex items-start gap-2">
+                <span className="font-bold text-rose-300">API Error:</span>
+                <span className="flex-1 text-[11px] leading-relaxed text-rose-200">{errorMsg}</span>
+              </div>
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-rose-900/60">
+                <span className="text-[11px] text-rose-300">Generate notes right now without API key:</span>
+                <button
+                  type="button"
+                  onClick={() => handleGenerate(true)}
+                  className="px-3 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition flex items-center gap-1.5 shadow"
+                >
+                  <Zap className="w-3.5 h-3.5 text-slate-950 fill-current" />
+                  <span>Instant Smart Engine</span>
+                </button>
+              </div>
             </div>
           )}
 
