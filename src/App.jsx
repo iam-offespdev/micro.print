@@ -19,6 +19,7 @@ import PrintSettingsPanel from './components/PrintSettingsPanel.jsx';
 import PdfUploadZone from './components/PdfUploadZone.jsx';
 import SyllabusEditor from './components/SyllabusEditor.jsx';
 import InteractivePreview from './components/InteractivePreview.jsx';
+import AiNotesModal from './components/AiNotesModal.jsx';
 
 import { createSampleLecturePdf, generateNUpPdf } from './utils/pdfProcessor.js';
 import { generatePdfFromSyllabus, SAMPLE_SYLLABI } from './utils/syllabusGenerator.js';
@@ -28,6 +29,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('pdf'); // 'pdf' | 'syllabus'
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   // Source PDF document state
   const [sourcePdfBytes, setSourcePdfBytes] = useState(null);
@@ -236,6 +238,58 @@ export default function App() {
     }
   };
 
+  // Handle AI Generated Notes
+  const handleApplyGeneratedNotes = async ({ title, subtitle, content, unitsCount }) => {
+    try {
+      setIsProcessing(true);
+      setStatusMessage('Formatting AI notes into micro cheat sheets...');
+
+      setSyllabusTitle(title);
+      setSyllabusSubtitle(subtitle);
+      setSyllabusContent(content);
+
+      if (unitsCount && unitsCount >= 2 && unitsCount <= 8) {
+        setSheetsPerPage(unitsCount);
+      }
+      setActiveTab('syllabus');
+
+      // Typeset immediately into PDF
+      const syllabusPdfBytes = await generatePdfFromSyllabus({
+        title,
+        subtitle,
+        content,
+        fontSizePt,
+        columns
+      });
+
+      const loadedDoc = await PDFDocument.load(syllabusPdfBytes);
+      const pagesCount = loadedDoc.getPageCount();
+
+      setSourcePdfBytes(syllabusPdfBytes);
+      setCurrentFile({
+        name: `${title.replace(/[^a-zA-Z0-9_-]/g, '_')}_AI_Notes.pdf`,
+        size: syllabusPdfBytes.length,
+        pages: pagesCount
+      });
+      setTotalPages(pagesCount);
+      setPageRangeStr(`1-${pagesCount}`);
+
+      await runConversion(syllabusPdfBytes);
+
+      confetti({
+        particleCount: 70,
+        spread: 80,
+        origin: { y: 0.6 }
+      });
+    } catch (err) {
+      console.error("AI Notes application error:", err);
+      alert(`Could not format AI notes: ${err.message}`);
+    } finally {
+      setIsProcessing(false);
+      setStatusMessage('');
+    }
+  };
+
   // Re-run whenever micro-print options change
   useEffect(() => {
     if (sourcePdfBytes) {
@@ -332,6 +386,7 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onLoadSample={handleLoadSample}
+        onOpenAiModal={() => setIsAiModalOpen(true)}
         onPrint={handlePrint}
         onDownload={handleDownload}
         onOpenInTab={handleOpenInTab}
@@ -358,6 +413,7 @@ export default function App() {
               <PdfUploadZone
                 onFileUpload={handleFileUpload}
                 onLoadSample={handleLoadSample}
+                onOpenAiModal={() => setIsAiModalOpen(true)}
                 currentFile={currentFile}
                 onClearFile={handleClearFile}
                 isProcessing={isProcessing}
@@ -378,6 +434,7 @@ export default function App() {
                 columns={columns}
                 setColumns={setColumns}
                 onGenerateFromSyllabus={handleGenerateFromSyllabus}
+                onOpenAiModal={() => setIsAiModalOpen(true)}
                 isProcessing={isProcessing}
               />
             )}
@@ -454,6 +511,14 @@ export default function App() {
           All processing runs 100% locally in your browser. No files are uploaded to any server.
         </p>
       </footer>
+
+      {/* AI Notes Generation Modal */}
+      <AiNotesModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        onApplyGeneratedNotes={handleApplyGeneratedNotes}
+        defaultSheetsPerPage={sheetsPerPage}
+      />
     </div>
   );
 }

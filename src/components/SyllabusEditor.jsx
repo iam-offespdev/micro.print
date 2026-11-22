@@ -14,6 +14,7 @@ export default function SyllabusEditor({
   columns,
   setColumns,
   onGenerateFromSyllabus,
+  onOpenAiModal,
   isProcessing
 }) {
   const loadPreset = (key) => {
@@ -45,6 +46,34 @@ export default function SyllabusEditor({
             </p>
           </div>
         </div>
+      </div>
+
+      {/* AI Quick Generator Banner */}
+      <div className="bg-gradient-to-r from-purple-950/80 via-indigo-950/70 to-slate-900 border border-purple-700/50 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-lg bg-purple-600/30 text-amber-300 border border-purple-500/30">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>Auto-Generate Notes with AI</span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Google Gemini
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300">
+              Enter any topic and AI generates dense, structured micro revision cards
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenAiModal}
+          className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-md shadow-purple-600/30 whitespace-nowrap cursor-pointer transition flex items-center justify-center gap-1.5"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <span>Generate with AI</span>
+        </button>
       </div>
 
       {/* Preset Buttons */}

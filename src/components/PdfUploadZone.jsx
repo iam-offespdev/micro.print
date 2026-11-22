@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { UploadCloud, FileText, CheckCircle2, Trash2, BookOpen } from 'lucide-react';
+import { UploadCloud, FileText, CheckCircle2, Trash2, BookOpen, Sparkles } from 'lucide-react';
 
 export default function PdfUploadZone({
   onFileUpload,
   onLoadSample,
+  onOpenAiModal,
   currentFile,
   onClearFile,
   isProcessing,
@@ -90,7 +91,7 @@ export default function PdfUploadZone({
             Lecture slides, exam papers, textbook chapters or notes
           </p>
 
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={(e) => {
@@ -101,7 +102,19 @@ export default function PdfUploadZone({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-purple-300 bg-purple-950/60 hover:bg-purple-900/60 border border-purple-800/60 transition"
             >
               <BookOpen className="w-3.5 h-3.5 text-purple-400" />
-              <span>Load 8-Page Exam Sample Notes</span>
+              <span>Sample Notes</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenAiModal && onOpenAiModal();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-800/60 transition shadow-sm"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
+              <span>Generate with AI ✨</span>
             </button>
           </div>
         </div>

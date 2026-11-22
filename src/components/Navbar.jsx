@@ -5,6 +5,7 @@ export default function Navbar({
   activeTab,
   setActiveTab,
   onLoadSample,
+  onOpenAiModal,
   onPrint,
   onDownload,
   onOpenInTab,
@@ -68,6 +69,15 @@ export default function Navbar({
 
         {/* Actions */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            onClick={onOpenAiModal}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-200 bg-gradient-to-r from-purple-800/90 via-indigo-900/90 to-purple-900/90 hover:from-purple-700 hover:to-indigo-800 border border-purple-500/60 shadow-md shadow-purple-950/50 transition cursor-pointer"
+            title="Auto-generate structured micro revision notes from any topic with AI"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-spin-slow" />
+            <span className="font-extrabold tracking-tight">AI Notes</span>
+          </button>
+
           <button
             onClick={onLoadSample}
             disabled={isProcessing}
