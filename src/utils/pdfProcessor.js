@@ -21,7 +21,8 @@ export async function generateNUpPdf({
   autoRotate = false,
   pageOrder = 'horizontal', // 'horizontal' or 'vertical'
   selectedPages = null, // null means all pages
-  floatingImages = []
+  floatingImages = [],
+  cropBoxes = null // optional Map<1BasedPageNum, { left, bottom, right, top }>
 }) {
   const targetDoc = await PDFDocument.create();
   const fontBadge = await targetDoc.embedFont(StandardFonts.Helvetica);
@@ -45,7 +46,20 @@ export async function generateNUpPdf({
       throw new Error("No pages selected to convert.");
     }
 
-    embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
+    if (cropBoxes instanceof Map && cropBoxes.size > 0) {
+      embeddedPages = [];
+      for (const pIdx of pagesToProcess) {
+        const box = cropBoxes.get(pIdx + 1);
+        const srcPage = sourceDoc.getPage(pIdx);
+        if (box && box.right > box.left && box.top > box.bottom) {
+          embeddedPages.push(await targetDoc.embedPage(srcPage, box));
+        } else {
+          embeddedPages.push(await targetDoc.embedPage(srcPage));
+        }
+      }
+    } else {
+      embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
+    }
     if (embeddedPages[0]) {
       sourceAspectRatio = embeddedPages[0].width / embeddedPages[0].height;
     }
@@ -220,14 +234,41 @@ export async function generateNUpPdf({
       const drawH = drawW / ratio;
       const drawX = ((img.xPct || 0) / 100) * pageW;
       const drawY = pageH - (((img.yPct || 0) / 100) * pageH) - drawH;
+      const rotDeg = Number(img.rotation || 0);
+      const opacity = img.opacity !== undefined ? img.opacity : 1;
+
+      let anchorX = drawX;
+      let anchorY = drawY;
+      const thetaDeg = -rotDeg;
+      if (rotDeg !== 0) {
+        const rad = (thetaDeg * Math.PI) / 180;
+        const cx = drawX + drawW / 2;
+        const cy = drawY + drawH / 2;
+        anchorX = cx + (-drawW / 2) * Math.cos(rad) - (-drawH / 2) * Math.sin(rad);
+        anchorY = cy + (-drawW / 2) * Math.sin(rad) + (-drawH / 2) * Math.cos(rad);
+      }
 
       targetPage.drawImage(embImg, {
-        x: drawX,
-        y: drawY,
+        x: anchorX,
+        y: anchorY,
         width: drawW,
         height: drawH,
-        opacity: img.opacity !== undefined ? img.opacity : 1
+        ...(rotDeg !== 0 ? { rotate: degrees(thetaDeg) } : {}),
+        opacity
       });
+
+      if (img.showBorder) {
+        targetPage.drawRectangle({
+          x: anchorX,
+          y: anchorY,
+          width: drawW,
+          height: drawH,
+          ...(rotDeg !== 0 ? { rotate: degrees(thetaDeg) } : {}),
+          borderColor: rgb(0.15, 0.15, 0.2),
+          borderWidth: 1.25,
+          borderOpacity: opacity
+        });
+      }
     }
 
     // Sheet footer indicator

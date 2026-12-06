@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SlidersHorizontal, Eye } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
+import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
 
 import Navbar from './components/Navbar.jsx';
 import SheetsPerPageSelector from './components/SheetsPerPageSelector.jsx';
@@ -11,6 +12,7 @@ import InteractivePreview from './components/InteractivePreview.jsx';
 
 import { generateNUpPdf } from './utils/pdfProcessor.js';
 import { generateVectorPdfFromText } from './utils/textToPdf.js';
+import { detectPdfCropBoxes } from './utils/pdfAutoCrop.js';
 
 export default function App() {
   // Light Paper editorial theme by default (Cheatmaker style), with Dark toggle
@@ -56,19 +58,37 @@ export default function App() {
   const [cutLinesStyle, setCutLinesStyle] = useState('dashed');
   const [isDuplexMirror, setIsDuplexMirror] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
+  const [autoCropMargins, setAutoCropMargins] = useState(false);
   const [showPageNumbers, setShowPageNumbers] = useState(true);
   const [pageOrder, setPageOrder] = useState('horizontal');
   const [filterMode, setFilterMode] = useState('normal');
+
+  // PDF Password Protection state
+  const [protectEnabled, setProtectEnabled] = useState(false);
+  const [pdfPassword, setPdfPassword] = useState('');
+  const [allowPrintingWhenProtected, setAllowPrintingWhenProtected] = useState(true);
+
+  // Saved Layout Profiles (localStorage)
+  const [savedPresets, setSavedPresets] = useState(() => {
+    try {
+      const raw = localStorage.getItem('microprint_saved_presets');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Resizable Floating Images state
   const [floatingImages, setFloatingImages] = useState([]);
   const [selectedImageId, setSelectedImageId] = useState(null);
 
-  // Preview PDF (no floating images baked in so overlay drags at 60fps) + Final Export PDF (images baked in)
+  // Preview PDF (no floating images baked in) + Final Export PDF + Protected Export PDF
   const [previewResult, setPreviewResult] = useState(null);
   const [exportResult, setExportResult] = useState(null);
+  const [protectedExportResult, setProtectedExportResult] = useState(null);
 
   const printIframeRef = useRef(null);
+  const cropCacheRef = useRef({ bytes: null, boxes: null });
 
   const parsePageRange = (str, max) => {
     if (!str || !str.trim()) return null;
@@ -107,6 +127,16 @@ export default function App() {
       setIsProcessing(true);
       const selectedPages = bytesToUse ? parsePageRange(pageRangeStr, totalPages) : null;
 
+      let cropBoxes = null;
+      if (autoCropMargins && bytesToUse) {
+        if (cropCacheRef.current.bytes === bytesToUse && cropCacheRef.current.boxes) {
+          cropBoxes = cropCacheRef.current.boxes;
+        } else {
+          cropBoxes = await detectPdfCropBoxes(bytesToUse);
+          cropCacheRef.current = { bytes: bytesToUse, boxes: cropBoxes };
+        }
+      }
+
       const baseRes = await generateNUpPdf({
         sourcePdfBytes: bytesToUse,
         cols: gridCols,
@@ -121,7 +151,8 @@ export default function App() {
         showPageNumbers,
         pageOrder,
         selectedPages,
-        floatingImages: [] // rendered live in interactive HTML overlay
+        floatingImages: [], // rendered live in interactive HTML overlay
+        cropBoxes
       });
 
       setPreviewResult(baseRes);
@@ -147,6 +178,7 @@ export default function App() {
     cutLinesStyle,
     isDuplexMirror,
     autoRotate,
+    autoCropMargins,
     showPageNumbers,
     pageOrder,
     pageRangeStr,
@@ -168,6 +200,15 @@ export default function App() {
     const timer = setTimeout(async () => {
       try {
         const selectedPages = sourcePdfBytes ? parsePageRange(pageRangeStr, totalPages) : null;
+        let cropBoxes = null;
+        if (autoCropMargins && sourcePdfBytes) {
+          if (cropCacheRef.current.bytes === sourcePdfBytes && cropCacheRef.current.boxes) {
+            cropBoxes = cropCacheRef.current.boxes;
+          } else {
+            cropBoxes = await detectPdfCropBoxes(sourcePdfBytes);
+            cropCacheRef.current = { bytes: sourcePdfBytes, boxes: cropBoxes };
+          }
+        }
         const baked = await generateNUpPdf({
           sourcePdfBytes,
           cols: gridCols,
@@ -182,7 +223,8 @@ export default function App() {
           showPageNumbers,
           pageOrder,
           selectedPages,
-          floatingImages
+          floatingImages,
+          cropBoxes
         });
         if (!cancelled) setExportResult(baked);
       } catch (e) {
@@ -207,11 +249,68 @@ export default function App() {
     cutLinesStyle,
     isDuplexMirror,
     autoRotate,
+    autoCropMargins,
     showPageNumbers,
     pageOrder,
     pageRangeStr,
     totalPages
   ]);
+
+  // Keep encrypted download result ready whenever Password Protection is enabled
+  const trimmedPassword = pdfPassword.trim();
+  const isProtected = protectEnabled && trimmedPassword.length > 0;
+
+  useEffect(() => {
+    const base = exportResult || previewResult;
+    if (!isProtected || !base?.pdfBytes) {
+      setProtectedExportResult(null);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const ownerPw = `${trimmedPassword}_owner`;
+        const encBytes = await encryptPDF(base.pdfBytes, trimmedPassword, {
+          ownerPassword: ownerPw,
+          allowPrinting: allowPrintingWhenProtected
+        });
+        if (cancelled) return;
+        const blob = new Blob([encBytes], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        setProtectedExportResult({ pdfBytes: encBytes, blob, blobUrl });
+      } catch (err) {
+        console.error('PDF encryption failed:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [exportResult, previewResult, isProtected, trimmedPassword, allowPrintingWhenProtected]);
+
+  // Revoke stale blob URLs on replacement/unmount to prevent memory leaks
+  useEffect(() => {
+    const url = previewResult?.blobUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [previewResult?.blobUrl]);
+
+  useEffect(() => {
+    const url = exportResult?.blobUrl;
+    const previewUrl = previewResult?.blobUrl;
+    return () => {
+      if (url && url !== previewUrl) URL.revokeObjectURL(url);
+    };
+  }, [exportResult?.blobUrl, previewResult?.blobUrl]);
+
+  useEffect(() => {
+    const url = protectedExportResult?.blobUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [protectedExportResult?.blobUrl]);
 
   // Trigger preview conversion whenever grid/finishing changes
   useEffect(() => {
@@ -232,6 +331,7 @@ export default function App() {
     cutLinesStyle,
     isDuplexMirror,
     autoRotate,
+    autoCropMargins,
     showPageNumbers,
     pageOrder,
     pageRangeStr
@@ -303,30 +403,109 @@ export default function App() {
 
   const getActiveExport = () => exportResult || previewResult;
 
-  const handleDownload = () => {
-    const active = getActiveExport();
-    if (!active?.pdfBytes || active.pdfBytes.byteLength === 0) {
+  const handleSavePreset = (name) => {
+    const entry = {
+      id: `preset_${Date.now()}`,
+      name,
+      cols: gridCols,
+      rows: gridRows,
+      orientation,
+      marginMm,
+      gapMm,
+      cutLinesStyle,
+      isDuplexMirror,
+      autoRotate,
+      autoCropMargins,
+      showPageNumbers,
+      pageOrder
+    };
+    const next = [entry, ...savedPresets].slice(0, 12);
+    setSavedPresets(next);
+    try {
+      localStorage.setItem('microprint_saved_presets', JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleApplyPreset = (preset) => {
+    if (!preset) return;
+    setGridCols(preset.cols ?? 2);
+    setGridRows(preset.rows ?? 2);
+    setOrientation(preset.orientation ?? 'auto');
+    setMarginMm(preset.marginMm ?? 2);
+    setGapMm(preset.gapMm ?? 1);
+    setCutLinesStyle(preset.cutLinesStyle ?? 'dashed');
+    setIsDuplexMirror(!!preset.isDuplexMirror);
+    setAutoRotate(!!preset.autoRotate);
+    setAutoCropMargins(!!preset.autoCropMargins);
+    setShowPageNumbers(preset.showPageNumbers !== undefined ? preset.showPageNumbers : true);
+    setPageOrder(preset.pageOrder ?? 'horizontal');
+  };
+
+  const handleDeletePreset = (id) => {
+    const next = savedPresets.filter((p) => p.id !== id);
+    setSavedPresets(next);
+    try {
+      localStorage.setItem('microprint_saved_presets', JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleDownload = async () => {
+    const base = getActiveExport();
+    if (!base?.pdfBytes || base.pdfBytes.byteLength === 0) {
       alert("Upload a PDF, paste text, or add an image first.");
       return;
     }
-    const blob = active.blob || new Blob([active.pdfBytes], { type: 'application/pdf' });
-    const url = active.blobUrl || URL.createObjectURL(blob);
+    if (protectEnabled && !trimmedPassword) {
+      alert("Enter an open password in step 04 before exporting, or turn off Protect Downloadable PDF.");
+      return;
+    }
+
+    let url = base.blobUrl;
+    let tempUrlToRevoke = null;
+
+    if (isProtected) {
+      if (protectedExportResult?.blobUrl) {
+        url = protectedExportResult.blobUrl;
+      } else {
+        const encBytes = await encryptPDF(base.pdfBytes, trimmedPassword, {
+          ownerPassword: `${trimmedPassword}_owner`,
+          allowPrinting: allowPrintingWhenProtected
+        });
+        const blob = new Blob([encBytes], { type: 'application/pdf' });
+        url = URL.createObjectURL(blob);
+        tempUrlToRevoke = url;
+      }
+    } else if (!url) {
+      const blob = base.blob || new Blob([base.pdfBytes], { type: 'application/pdf' });
+      url = URL.createObjectURL(blob);
+      tempUrlToRevoke = url;
+    }
+
     const link = document.createElement('a');
     link.style.display = 'none';
     link.href = url;
-    link.download = `microprint-${gridCols}x${gridRows}-${Date.now()}.pdf`;
+    link.download = `microprint-${gridCols}x${gridRows}${isProtected ? '-protected' : ''}-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
     setTimeout(() => {
       if (document.body.contains(link)) document.body.removeChild(link);
+      if (tempUrlToRevoke) URL.revokeObjectURL(tempUrlToRevoke);
     }, 2000);
   };
 
   const handleOpenInTab = () => {
-    const active = getActiveExport();
-    if (!active?.pdfBytes || active.pdfBytes.byteLength === 0) return;
-    const blob = active.blob || new Blob([active.pdfBytes], { type: 'application/pdf' });
-    const url = active.blobUrl || URL.createObjectURL(blob);
+    if (protectEnabled && !trimmedPassword) {
+      alert("Enter an open password in step 04 before opening protected PDF, or turn off Protect Downloadable PDF.");
+      return;
+    }
+    const target = isProtected ? (protectedExportResult || getActiveExport()) : getActiveExport();
+    if (!target?.pdfBytes || target.pdfBytes.byteLength === 0) return;
+    const blob = target.blob || new Blob([target.pdfBytes], { type: 'application/pdf' });
+    const url = target.blobUrl || URL.createObjectURL(blob);
     window.open(url, '_blank');
   };
 
@@ -382,6 +561,7 @@ export default function App() {
         totalSheets={previewResult?.totalSheets || 0}
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
+        isProtected={isProtected}
       />
 
       {/* Editorial Hero Heading */}
@@ -456,6 +636,10 @@ export default function App() {
               autoRotate={autoRotate}
               setAutoRotate={setAutoRotate}
               sourceAspectRatio={sourceAspectRatio}
+              savedPresets={savedPresets}
+              onSavePreset={handleSavePreset}
+              onApplyPreset={handleApplyPreset}
+              onDeletePreset={handleDeletePreset}
             />
 
             <FloatingImagesPanel
@@ -477,12 +661,20 @@ export default function App() {
               setIsDuplexMirror={setIsDuplexMirror}
               autoRotate={autoRotate}
               setAutoRotate={setAutoRotate}
+              autoCropMargins={autoCropMargins}
+              setAutoCropMargins={setAutoCropMargins}
               showPageNumbers={showPageNumbers}
               setShowPageNumbers={setShowPageNumbers}
               pageOrder={pageOrder}
               setPageOrder={setPageOrder}
               filterMode={filterMode}
               setFilterMode={setFilterMode}
+              protectEnabled={protectEnabled}
+              setProtectEnabled={setProtectEnabled}
+              pdfPassword={pdfPassword}
+              setPdfPassword={setPdfPassword}
+              allowPrintingWhenProtected={allowPrintingWhenProtected}
+              setAllowPrintingWhenProtected={setAllowPrintingWhenProtected}
             />
           </div>
 
@@ -503,6 +695,7 @@ export default function App() {
               setFloatingImages={setFloatingImages}
               selectedImageId={selectedImageId}
               setSelectedImageId={setSelectedImageId}
+              isProtected={isProtected}
             />
           </div>
 

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ImagePlus, Trash2, Move, Maximize2 } from 'lucide-react';
+import { ImagePlus, Trash2, Move, Maximize2, RotateCw, Square } from 'lucide-react';
 
 /**
  * Normalize uploaded image (PNG/JPG/WEBP) into clean PNG or JPEG bytes + aspect ratio for pdf-lib & preview
@@ -85,6 +85,8 @@ export default function FloatingImagesPanel({
           yPct: Math.min(60, 12 + ((floatingImages.length + i) * 6) % 45),
           widthPct: 26,
           opacity: 1,
+          rotation: 0,
+          showBorder: false,
           sheetTarget: 'all'
         });
       } catch (err) {
@@ -196,7 +198,7 @@ export default function FloatingImagesPanel({
                       </p>
                     </div>
                     <p className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Pos: {Math.round(img.xPct)}%, {Math.round(img.yPct)}% · Size: {Math.round(img.widthPct)}%
+                      Pos: {Math.round(img.xPct)}%, {Math.round(img.yPct)}% · Size: {Math.round(img.widthPct)}%{(img.rotation || 0) !== 0 ? ` · Rot: ${Math.round(img.rotation)}°` : ''}
                     </p>
                   </div>
                   <button
@@ -268,6 +270,59 @@ export default function FloatingImagesPanel({
                         </option>
                       ))}
                     </select>
+                  </div>
+                </div>
+
+                {/* Rotation & Outline Border */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <div>
+                    <div className="flex justify-between items-center text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mb-1">
+                      <span className="flex items-center gap-1">
+                        <RotateCw className="w-2.5 h-2.5" /> Rotation
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {(img.rotation || 0) !== 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateImage(img.id, { rotation: 0 });
+                            }}
+                            className="text-[9px] text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        )}
+                        <span>{Math.round(img.rotation || 0)}°</span>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min="-180"
+                      max="180"
+                      step="5"
+                      value={img.rotation || 0}
+                      onChange={(e) => updateImage(img.id, { rotation: Number(e.target.value) })}
+                      className="w-full h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-zinc-900 dark:accent-zinc-100"
+                    />
+                  </div>
+
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateImage(img.id, { showBorder: !img.showBorder });
+                      }}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+                        img.showBorder
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
+                      }`}
+                    >
+                      <Square className="w-3 h-3" />
+                      <span>{img.showBorder ? 'Border: On' : 'Add Border'}</span>
+                    </button>
                   </div>
                 </div>
               </div>

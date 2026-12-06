@@ -11,7 +11,8 @@ import {
   UploadCloud,
   ExternalLink,
   X,
-  Move
+  Move,
+  Lock
 } from 'lucide-react';
 
 export default function InteractivePreview({
@@ -28,7 +29,8 @@ export default function InteractivePreview({
   floatingImages = [],
   setFloatingImages,
   selectedImageId,
-  setSelectedImageId
+  setSelectedImageId,
+  isProtected = false
 }) {
   const canvasRef = useRef(null);
   const sheetBoxRef = useRef(null);
@@ -106,15 +108,21 @@ export default function InteractivePreview({
 
       const dxPct = ((e.clientX - st.startX) / rect.width) * 100;
       const dyPct = ((e.clientY - st.startY) / rect.height) * 100;
+      const sheetAspectRatio = rect.width / rect.height;
+      const imgAspectRatio = st.aspectRatio || 1;
+      const imgHeightPct = (st.origWidthPct / imgAspectRatio) * sheetAspectRatio;
 
       if (st.mode === 'move') {
         const nextX = Math.max(0, Math.min(100 - st.origWidthPct, st.origXPct + dxPct));
-        const nextY = Math.max(0, Math.min(95, st.origYPct + dyPct));
+        const maxY = Math.max(0, 100 - Math.min(96, imgHeightPct));
+        const nextY = Math.max(0, Math.min(maxY, st.origYPct + dyPct));
         setFloatingImages((prev) =>
           prev.map((im) => (im.id === st.id ? { ...im, xPct: nextX, yPct: nextY } : im))
         );
       } else if (st.mode === 'resize') {
-        const nextW = Math.max(6, Math.min(100 - st.origXPct, st.origWidthPct + dxPct));
+        const maxWByBottom = ((100 - st.origYPct) * imgAspectRatio) / sheetAspectRatio;
+        const maxW = Math.max(6, Math.min(100 - st.origXPct, maxWByBottom));
+        const nextW = Math.max(6, Math.min(maxW, st.origWidthPct + dxPct));
         setFloatingImages((prev) =>
           prev.map((im) => (im.id === st.id ? { ...im, widthPct: nextW } : im))
         );
@@ -146,7 +154,8 @@ export default function InteractivePreview({
       startY: e.clientY,
       origXPct: img.xPct,
       origYPct: img.yPct,
-      origWidthPct: img.widthPct
+      origWidthPct: img.widthPct,
+      aspectRatio: img.aspectRatio || 1
     };
   };
 
@@ -169,9 +178,17 @@ export default function InteractivePreview({
       const h = w / (img.aspectRatio || 1);
       const x = (img.xPct / 100) * outCanvas.width;
       const y = (img.yPct / 100) * outCanvas.height;
+      const rotRad = ((img.rotation || 0) * Math.PI) / 180;
       ctx.save();
       ctx.globalAlpha = img.opacity ?? 1;
-      ctx.drawImage(el, x, y, w, h);
+      ctx.translate(x + w / 2, y + h / 2);
+      if (rotRad !== 0) ctx.rotate(rotRad);
+      ctx.drawImage(el, -w / 2, -h / 2, w, h);
+      if (img.showBorder) {
+        ctx.strokeStyle = '#262633';
+        ctx.lineWidth = Math.max(1.5, outCanvas.width / 600);
+        ctx.strokeRect(-w / 2, -h / 2, w, h);
+      }
       ctx.restore();
     }
 
@@ -332,7 +349,8 @@ export default function InteractivePreview({
                       left: `${img.xPct}%`,
                       top: `${img.yPct}%`,
                       width: `${img.widthPct}%`,
-                      opacity: img.opacity ?? 1
+                      opacity: img.opacity ?? 1,
+                      transform: img.rotation ? `rotate(${img.rotation}deg)` : undefined
                     }}
                     className={`absolute touch-none select-none cursor-move group ${
                       isSelected
@@ -344,7 +362,9 @@ export default function InteractivePreview({
                       src={img.dataUrl}
                       alt={img.name}
                       draggable={false}
-                      className="w-full h-auto block pointer-events-none"
+                      className={`w-full h-auto block pointer-events-none ${
+                        img.showBorder ? 'border border-zinc-800' : ''
+                      }`}
                     />
 
                     {/* Selection Toolbar & Resize Corner Handle */}
@@ -440,7 +460,8 @@ export default function InteractivePreview({
               className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 hover:opacity-90 transition cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
+              <span>{isProtected ? 'Download Protected PDF' : 'Download PDF'}</span>
+              {isProtected && <Lock className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />}
             </button>
           </div>
         </div>

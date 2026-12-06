@@ -1,5 +1,5 @@
 import React from 'react';
-import { Printer, Download, Layers, ExternalLink, Moon, Sun } from 'lucide-react';
+import { Printer, Download, Layers, ExternalLink, Moon, Sun, Lock } from 'lucide-react';
 
 export default function Navbar({
   onPrint,
@@ -10,7 +10,8 @@ export default function Navbar({
   totalSrcPages = 0,
   totalSheets = 0,
   isDark,
-  onToggleTheme
+  onToggleTheme,
+  isProtected = false
 }) {
   const paperSavedPct =
     totalSrcPages > 0 && totalSheets > 0
@@ -81,6 +82,7 @@ export default function Navbar({
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export<span className="hidden sm:inline"> PDF</span></span>
+            {isProtected && <Lock className="w-3 h-3 text-amber-400 dark:text-amber-600" />}
           </button>
 
           <button

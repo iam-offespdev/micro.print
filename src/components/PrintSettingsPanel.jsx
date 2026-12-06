@@ -1,5 +1,5 @@
-import React from 'react';
-import { Scissors, Hash, Contrast, Compass } from 'lucide-react';
+import React, { useState } from 'react';
+import { Scissors, Hash, Contrast, Compass, Lock, Eye, EyeOff } from 'lucide-react';
 
 function ToggleSwitch({ checked, onChange, label, badge, description }) {
   return (
@@ -56,13 +56,22 @@ export default function PrintSettingsPanel({
   setIsDuplexMirror,
   autoRotate,
   setAutoRotate,
+  autoCropMargins,
+  setAutoCropMargins,
   showPageNumbers,
   setShowPageNumbers,
   pageOrder,
   setPageOrder,
   filterMode,
-  setFilterMode
+  setFilterMode,
+  protectEnabled = false,
+  setProtectEnabled,
+  pdfPassword = '',
+  setPdfPassword,
+  allowPrintingWhenProtected = true,
+  setAllowPrintingWhenProtected
 }) {
+  const [showPass, setShowPass] = useState(false);
   return (
     <div className="paper-card rounded-2xl p-4 sm:p-5 space-y-4">
       {/* Header */}
@@ -162,6 +171,15 @@ export default function PrintSettingsPanel({
         />
         <div className="border-t border-zinc-200 dark:border-zinc-800 pt-3">
           <ToggleSwitch
+            checked={autoCropMargins}
+            onChange={setAutoCropMargins}
+            label="Auto-Trim White Margins"
+            badge="VECTOR CROP"
+            description="Trims blank PDF margins in vector space so text prints bigger."
+          />
+        </div>
+        <div className="border-t border-zinc-200 dark:border-zinc-800 pt-3">
+          <ToggleSwitch
             checked={isDuplexMirror}
             onChange={setIsDuplexMirror}
             label="Duplex Cut Mirroring"
@@ -251,6 +269,71 @@ export default function PrintSettingsPanel({
           ))}
         </div>
       </div>
+
+      {/* PDF Password Protection */}
+      {setProtectEnabled && (
+        <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-3">
+          <ToggleSwitch
+            checked={protectEnabled}
+            onChange={setProtectEnabled}
+            label="Protect Downloadable PDF"
+            badge="PASSWORD"
+            description="Lock exported PDF with a password (Preview & Print remain ready)."
+          />
+
+          {protectEnabled && (
+            <div className="pt-2.5 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                    <span>Set Open Password</span>
+                  </label>
+                  <span
+                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full ${
+                      pdfPassword.trim()
+                        ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-[#fef3c6] text-[#b75000]'
+                    }`}
+                  >
+                    {pdfPassword.trim() ? 'Locked on Export' : 'Enter Password'}
+                  </span>
+                </div>
+
+                <div className="relative flex items-center">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={pdfPassword}
+                    onChange={(e) => setPdfPassword(e.target.value)}
+                    placeholder="Type password for downloadable PDF..."
+                    className="w-full bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg pl-3 pr-9 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass((s) => !s)}
+                    title={showPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                  >
+                    {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              {setAllowPrintingWhenProtected && (
+                <label className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={allowPrintingWhenProtected}
+                    onChange={(e) => setAllowPrintingWhenProtected(e.target.checked)}
+                    className="rounded border-zinc-300 dark:border-zinc-700 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                  />
+                  <span>Allow printing after unlocking PDF</span>
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
