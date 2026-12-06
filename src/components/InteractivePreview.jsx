@@ -5,20 +5,16 @@ import {
   ChevronRight,
   ZoomIn,
   ZoomOut,
-  Maximize2,
   Printer,
   Download,
   FileImage,
-  Sparkles,
-  Scissors,
-  CheckCircle,
+  UploadCloud,
   Eye,
   ExternalLink
 } from 'lucide-react';
 
 export default function InteractivePreview({
   generatedPdfBytes,
-  blobUrl,
   totalSheets,
   sheetsPerPage,
   gridSetup,
@@ -27,9 +23,10 @@ export default function InteractivePreview({
   onPrint,
   onDownload,
   onOpenInTab,
-  onLoadSample
+  onFileUpload
 }) {
   const canvasRef = useRef(null);
+  const emptyInputRef = useRef(null);
   const [currentSheet, setCurrentSheet] = useState(1);
   const [scale, setScale] = useState(1.2);
   const [pdfDoc, setPdfDoc] = useState(null);
@@ -97,59 +94,57 @@ export default function InteractivePreview({
     link.click();
   };
 
-  const isLandscape = gridSetup?.orientation === 'landscape';
-
   return (
-    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl flex flex-col h-full shadow-2xl backdrop-blur-sm overflow-hidden">
+    <div className="studio-card rounded-2xl flex flex-col h-full overflow-hidden">
       
       {/* Top Preview Control Bar */}
-      <div className="px-4 py-3 border-b border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="p-1 rounded-md bg-purple-500/10 text-purple-400">
+      <div className="px-4 py-3 border-b border-white/[0.07] bg-[#080c17]/70 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/25">
             <Eye className="w-4 h-4" />
           </div>
           <div>
             <h4 className="text-xs font-bold text-white flex items-center gap-2">
               <span>Interactive A4 Sheet Preview</span>
               {generatedPdfBytes && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800/60">
-                  Ready to Print
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                  Vector Ready
                 </span>
               )}
             </h4>
             <p className="text-[11px] text-slate-400">
-              {gridSetup ? `${sheetsPerPage} Sheets/Page • ${gridSetup.cols}×${gridSetup.rows} Grid • ${gridSetup.orientation.toUpperCase()}` : 'Real-time 1:1 millimetre print scale'}
+              {gridSetup ? `${sheetsPerPage} Pages/Sheet • ${gridSetup.cols}×${gridSetup.rows} Grid • ${gridSetup.orientation.toUpperCase()}` : 'Real-time millimeter print layout'}
             </p>
           </div>
         </div>
 
         {/* Zoom & Canvas Actions */}
         {generatedPdfBytes && (
-          <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
+          <div className="flex items-center gap-1 bg-[#070b14] p-1 rounded-xl border border-white/[0.08]">
             <button
               type="button"
               onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
               title="Zoom Out"
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] text-slate-300 font-mono px-1">
+            <span className="text-[11px] text-slate-300 font-mono px-1.5">
               {Math.round(scale * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setScale((s) => Math.min(2.5, s + 0.2))}
               title="Zoom In"
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => setScale(1.1)}
+              onClick={() => setScale(1.15)}
               title="Fit to Screen"
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition text-[11px]"
+              className="px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition text-[11px] font-semibold cursor-pointer"
             >
               Fit
             </button>
@@ -158,7 +153,7 @@ export default function InteractivePreview({
               type="button"
               onClick={exportSheetAsPng}
               title="Export Sheet PNG"
-              className="p-1 rounded text-slate-400 hover:text-purple-300 hover:bg-slate-800 transition"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-violet-300 hover:bg-slate-800 transition cursor-pointer"
             >
               <FileImage className="w-3.5 h-3.5" />
             </button>
@@ -166,41 +161,53 @@ export default function InteractivePreview({
         )}
       </div>
 
-      {/* Main Visual Preview Area */}
-      <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-center justify-center min-h-[480px] bg-[#070b14] relative">
-        {isProcessing && (
-          <div className="absolute inset-0 bg-[#070b14]/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
-            <div className="w-10 h-10 border-3 border-purple-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs font-semibold text-purple-300">
-              Generating Micro-Print Sheet Layout...
+      {/* Main Visual Preview Area with Dot-Grid Mat */}
+      <div className="flex-1 overflow-auto p-3 sm:p-4 flex items-center justify-center min-h-[540px] workbench-mat relative">
+        {(isProcessing || isRendering) && (
+          <div className="absolute inset-0 bg-[#050811]/75 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
+            <div className="w-9 h-9 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+            <p className="text-xs font-semibold text-violet-300">
+              Rendering Vector Micro-Print Layout...
             </p>
           </div>
         )}
 
         {!generatedPdfBytes ? (
-          <div className="text-center max-w-sm p-6 space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-purple-900/40 to-indigo-900/30 border border-purple-700/40 flex items-center justify-center text-purple-400 shadow-xl">
-              <Scissors className="w-8 h-8 opacity-80" />
+          <div className="text-center max-w-md p-8 rounded-2xl bg-[#0a0f1f]/90 border border-white/[0.08] shadow-2xl space-y-4">
+            <input
+              ref={emptyInputRef}
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0] && onFileUpload) {
+                  onFileUpload(e.target.files[0]);
+                }
+              }}
+            />
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-violet-600/25 to-indigo-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400 shadow-lg">
+              <UploadCloud className="w-8 h-8" />
             </div>
             <div>
-              <h5 className="text-sm font-bold text-slate-200">No Document Loaded</h5>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Upload your A4 PDF slides, paste syllabus notes, or test immediately with our demo 8-page exam cheat sheet.
+              <h5 className="text-sm font-bold text-white">Ready for Your Document</h5>
+              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                Upload a PDF document or switch to <strong className="text-slate-200">Text / Paste</strong> on the left to automatically paginate text into crisp vector micro-sheets.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onLoadSample}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 shadow-md shadow-purple-600/30 transition"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Load 10-Page Demo Study Material</span>
-            </button>
+            {onFileUpload && (
+              <button
+                type="button"
+                onClick={() => emptyInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-600/30 transition cursor-pointer"
+              >
+                <UploadCloud className="w-4 h-4" />
+                <span>Select PDF File</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="relative group transition-all w-full flex justify-center">
-            {/* Realistic A4 Paper Shadow & Sheet Frame */}
-            <div className="p-1 bg-slate-800/40 rounded-lg border border-slate-700/60 shadow-2xl max-w-full">
+            <div className="p-1 bg-slate-900/60 rounded-lg border border-white/[0.08] shadow-2xl max-w-full">
               <canvas
                 ref={canvasRef}
                 className={`rounded-sm bg-white shadow-xl block transition-opacity ${
@@ -217,14 +224,14 @@ export default function InteractivePreview({
 
       {/* Pagination & Footer Bar */}
       {generatedPdfBytes && (
-        <div className="px-4 py-3 border-t border-slate-800 bg-slate-950/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-3 border-t border-white/[0.07] bg-[#080c17]/85 flex flex-wrap items-center justify-between gap-3">
           {/* Pagination */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={currentSheet <= 1}
               onClick={() => setCurrentSheet((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -235,7 +242,7 @@ export default function InteractivePreview({
               type="button"
               disabled={currentSheet >= totalSheets}
               onClick={() => setCurrentSheet((p) => Math.min(totalSheets, p + 1))}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -248,7 +255,7 @@ export default function InteractivePreview({
               onClick={onOpenInTab}
               disabled={isProcessing}
               title="View full generated PDF in a new browser tab"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/[0.08] transition cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
               <span>Open in Tab</span>
@@ -257,16 +264,16 @@ export default function InteractivePreview({
               type="button"
               onClick={onPrint}
               disabled={isProcessing}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-white/[0.08] transition cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-purple-400" />
+              <Printer className="w-3.5 h-3.5 text-violet-400" />
               <span>Print Sheet</span>
             </button>
             <button
               type="button"
               onClick={onDownload}
               disabled={isProcessing}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30 transition"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-md shadow-violet-600/25 transition cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download PDF</span>

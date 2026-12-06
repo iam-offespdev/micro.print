@@ -1,5 +1,47 @@
 import React from 'react';
-import { Sliders, Scissors, Copy, Hash, Contrast, Compass, ShieldCheck } from 'lucide-react';
+import { Scissors, Hash, Contrast, Compass } from 'lucide-react';
+
+function ToggleSwitch({ checked, onChange, label, badge, description }) {
+  return (
+    <div
+      onClick={() => onChange(!checked)}
+      className="flex items-start justify-between gap-3 cursor-pointer select-none group"
+    >
+      <div className="min-w-0">
+        <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+          <span>{label}</span>
+          {badge && (
+            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-violet-500/15 text-violet-300 border border-violet-500/25">
+              {badge}
+            </span>
+          )}
+        </div>
+        {description && (
+          <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{description}</p>
+        )}
+      </div>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={(e) => {
+          e.stopPropagation();
+          onChange(!checked);
+        }}
+        className={`relative shrink-0 w-9 h-5 rounded-full transition-colors cursor-pointer mt-0.5 ${
+          checked ? 'bg-violet-600' : 'bg-slate-700'
+        }`}
+      >
+        <span
+          className={`block w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-[18px]' : 'translate-x-[3px]'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
 
 export default function PrintSettingsPanel({
   marginMm,
@@ -20,26 +62,26 @@ export default function PrintSettingsPanel({
   setFilterMode
 }) {
   return (
-    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-sm space-y-5">
+    <div className="studio-card rounded-2xl p-4 sm:p-5 space-y-4">
       
       {/* Header */}
-      <div className="flex items-center gap-2 pb-3 border-b border-slate-800">
-        <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-          <Sliders className="w-4 h-4" />
-        </div>
+      <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
+        <span className="w-6 h-6 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-extrabold flex items-center justify-center">
+          3
+        </span>
         <div>
-          <h3 className="text-sm font-bold text-white">Cut & Print Finishing</h3>
-          <p className="text-xs text-slate-400">Scissors guides, margins, duplex mirroring & contrast</p>
+          <h3 className="text-sm font-bold text-white leading-tight">Cut &amp; Print Finishing</h3>
+          <p className="text-[11px] text-slate-400">Scissor guides, margins, duplex &amp; preview boost</p>
         </div>
       </div>
 
       {/* Cut Lines Style */}
       <div>
         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-2">
-          <Scissors className="w-3.5 h-3.5 text-purple-400" />
+          <Scissors className="w-3.5 h-3.5 text-violet-400" />
           <span>Cut Line Guides</span>
         </label>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           {[
             { id: 'dashed', label: 'Dashed' },
             { id: 'dotted', label: 'Dotted' },
@@ -50,10 +92,10 @@ export default function PrintSettingsPanel({
               key={item.id}
               type="button"
               onClick={() => setCutLinesStyle(item.id)}
-              className={`py-1.5 px-2 text-xs rounded-lg font-medium border text-center transition ${
+              className={`py-1.5 px-2 text-xs rounded-xl font-semibold border text-center transition cursor-pointer ${
                 cutLinesStyle === item.id
-                  ? 'bg-purple-600 border-purple-500 text-white shadow-sm'
-                  : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
+                  ? 'bg-violet-600 border-violet-500 text-white shadow-sm'
+                  : 'bg-slate-800/55 border-white/[0.06] text-slate-400 hover:text-slate-200'
               }`}
             >
               {item.label}
@@ -66,16 +108,16 @@ export default function PrintSettingsPanel({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-            Outer Margin: <span className="text-purple-400 font-mono">{marginMm}mm</span>
+            Outer Margin: <span className="text-violet-300 font-mono">{marginMm}mm</span>
           </label>
-          <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+          <div className="flex bg-[#070b14] p-0.5 rounded-xl border border-white/[0.06]">
             {[0, 1, 2, 4].map((mm) => (
               <button
                 key={mm}
                 type="button"
                 onClick={() => setMarginMm(mm)}
-                className={`flex-1 py-1 text-xs rounded font-medium transition ${
-                  marginMm === mm ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                className={`flex-1 py-1 text-xs rounded-lg font-semibold transition cursor-pointer ${
+                  marginMm === mm ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {mm}mm
@@ -86,16 +128,16 @@ export default function PrintSettingsPanel({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-            Card Gap: <span className="text-purple-400 font-mono">{gapMm}mm</span>
+            Card Gap: <span className="text-violet-300 font-mono">{gapMm}mm</span>
           </label>
-          <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+          <div className="flex bg-[#070b14] p-0.5 rounded-xl border border-white/[0.06]">
             {[0, 0.5, 1, 2].map((mm) => (
               <button
                 key={mm}
                 type="button"
                 onClick={() => setGapMm(mm)}
-                className={`flex-1 py-1 text-xs rounded font-medium transition ${
-                  gapMm === mm ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                className={`flex-1 py-1 text-xs rounded-lg font-semibold transition cursor-pointer ${
+                  gapMm === mm ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {mm}mm
@@ -105,48 +147,23 @@ export default function PrintSettingsPanel({
         </div>
       </div>
 
-      {/* Smart Auto-Rotate to Minimize Empty Side Space */}
-      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={autoRotate}
-            onChange={(e) => setAutoRotate(e.target.checked)}
-            className="mt-0.5 w-4 h-4 rounded text-purple-600 bg-slate-800 border-slate-700 focus:ring-purple-500 accent-purple-600"
+      {/* Toggles Box */}
+      <div className="p-3.5 rounded-xl bg-[#070b14]/75 border border-white/[0.06] space-y-3">
+        <ToggleSwitch
+          checked={autoRotate}
+          onChange={setAutoRotate}
+          label="Rotate Cards 90° to Fill Slot"
+          badge="SIDEWAYS"
+          description="Turns cards sideways only when slot shape differs significantly."
+        />
+        <div className="border-t border-white/[0.06] pt-3">
+          <ToggleSwitch
+            checked={isDuplexMirror}
+            onChange={setIsDuplexMirror}
+            label="Duplex Cut Mirroring (2-Sided)"
+            badge="PRO TIP"
+            description="Mirrors columns on back pages so double-sided cutouts line up."
           />
-          <div>
-            <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <span>Rotate Cards 90° to Fill Slot</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                SIDEWAYS
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-              Rotates cards 90° sideways only when it reduces blank side gaps in wide/tall slots.
-            </p>
-          </div>
-        </label>
-
-        <div className="border-t border-slate-800/80 pt-2.5">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isDuplexMirror}
-              onChange={(e) => setIsDuplexMirror(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded text-purple-600 bg-slate-800 border-slate-700 focus:ring-purple-500 accent-purple-600"
-            />
-            <div>
-              <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <span>Duplex Cut Mirroring (2-Sided Print)</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
-                  PRO TIP
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                Horizontally mirrors columns on back pages so cards align back-to-back when cut through with scissors.
-              </p>
-            </div>
-          </label>
         </div>
       </div>
 
@@ -154,15 +171,15 @@ export default function PrintSettingsPanel({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1.5 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-purple-400" />
+            <Compass className="w-3.5 h-3.5 text-violet-400" />
             <span>Reading Flow</span>
           </label>
-          <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+          <div className="flex bg-[#070b14] p-0.5 rounded-xl border border-white/[0.06]">
             <button
               type="button"
               onClick={() => setPageOrder('horizontal')}
-              className={`flex-1 py-1 text-xs rounded font-medium transition ${
-                pageOrder === 'horizontal' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              className={`flex-1 py-1.5 text-xs rounded-lg font-semibold transition cursor-pointer ${
+                pageOrder === 'horizontal' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               Left→Right
@@ -170,8 +187,8 @@ export default function PrintSettingsPanel({
             <button
               type="button"
               onClick={() => setPageOrder('vertical')}
-              className={`flex-1 py-1 text-xs rounded font-medium transition ${
-                pageOrder === 'vertical' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              className={`flex-1 py-1.5 text-xs rounded-lg font-semibold transition cursor-pointer ${
+                pageOrder === 'vertical' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               Top→Down
@@ -181,16 +198,16 @@ export default function PrintSettingsPanel({
 
         <div>
           <label className="text-xs font-semibold text-slate-300 block mb-1.5 flex items-center gap-1">
-            <Hash className="w-3.5 h-3.5 text-purple-400" />
-            <span>Page Labels</span>
+            <Hash className="w-3.5 h-3.5 text-violet-400" />
+            <span>Page Badges</span>
           </label>
           <button
             type="button"
             onClick={() => setShowPageNumbers(!showPageNumbers)}
-            className={`w-full py-1.5 px-3 rounded-lg text-xs font-medium border text-center transition ${
+            className={`w-full py-1.5 px-3 rounded-xl text-xs font-semibold border text-center transition cursor-pointer ${
               showPageNumbers
-                ? 'bg-purple-950/60 border-purple-500 text-purple-200'
-                : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                ? 'bg-violet-950/70 border-violet-500/60 text-violet-200'
+                : 'bg-slate-800/60 border-white/[0.06] text-slate-400'
             }`}
           >
             {showPageNumbers ? '✓ Badges Shown' : 'Hidden'}
@@ -198,11 +215,11 @@ export default function PrintSettingsPanel({
         </div>
       </div>
 
-      {/* Micro-Print Legibility & Contrast Filters */}
+      {/* Preview & PNG Filter */}
       <div>
         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-1.5">
-          <Contrast className="w-3.5 h-3.5 text-purple-400" />
-          <span>Micro-Print Legibility Boost</span>
+          <Contrast className="w-3.5 h-3.5 text-violet-400" />
+          <span>Preview &amp; PNG Filter</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {[
@@ -215,10 +232,10 @@ export default function PrintSettingsPanel({
               key={mode.id}
               type="button"
               onClick={() => setFilterMode(mode.id)}
-              className={`py-1.5 px-1.5 text-xs rounded-lg font-medium border text-center transition ${
+              className={`py-1.5 px-1.5 text-xs rounded-xl font-semibold border text-center transition cursor-pointer ${
                 filterMode === mode.id
-                  ? 'bg-purple-600 border-purple-500 text-white shadow-sm'
-                  : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
+                  ? 'bg-violet-600 border-violet-500 text-white shadow-sm'
+                  : 'bg-slate-800/55 border-white/[0.06] text-slate-400 hover:text-slate-200'
               }`}
             >
               {mode.label}
