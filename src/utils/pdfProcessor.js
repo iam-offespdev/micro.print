@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, degrees, LineCapStyle, StandardFonts } from 'pdf-lib';
-import { getGridSetup, calculateSheetSlots } from './gridCalculator.js';
+import { getCustomGridSetup, getGridSetup, calculateSheetSlots } from './gridCalculator.js';
 
 /**
  * Creates an instant sample A4 lecture notes PDF for testing (10 pages)
@@ -205,10 +205,12 @@ export async function createSampleLecturePdf(pageCount = 10) {
 
 /**
  * Main N-Up PDF Converter
- * Converts an input PDF into a micro-printing layout (min 2, max 10 sheets per page)
+ * Converts an input PDF into a custom Horizontal × Vertical micro-printing layout
  */
 export async function generateNUpPdf({
   sourcePdfBytes,
+  cols = null,
+  rows = null,
   sheetsPerPage = 4,
   orientation = 'auto',
   configId = null,
@@ -217,7 +219,7 @@ export async function generateNUpPdf({
   cutLinesStyle = 'dashed', // 'dashed', 'dotted', 'solid', 'none'
   isDuplexMirror = false,
   showPageNumbers = true,
-  autoRotate = true,
+  autoRotate = false,
   pageOrder = 'horizontal', // 'horizontal' or 'vertical'
   selectedPages = null // null means all pages
 }) {
@@ -236,16 +238,22 @@ export async function generateNUpPdf({
     throw new Error("No pages selected to convert.");
   }
 
-  // Get grid configuration for target sheets per page (min 2, max 10)
-  const gridSetup = getGridSetup(sheetsPerPage, orientation, configId);
   const targetDoc = await PDFDocument.create();
   const fontBadge = await targetDoc.embedFont(StandardFonts.Helvetica);
   const fontBadgeBold = await targetDoc.embedFont(StandardFonts.HelveticaBold);
 
-  // Embed source pages into target doc
+  // Embed source pages into target doc first so we know exact source aspect ratio
   const embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
+  const firstPage = embeddedPages[0];
+  const sourceAspectRatio = firstPage ? (firstPage.width / firstPage.height) : (595.28 / 841.89);
 
-  const slotsPerSheet = Math.min(gridSetup.maxSlots || (gridSetup.cols * gridSetup.rows), gridSetup.cols * gridSetup.rows);
+  // Get grid configuration from explicit cols × rows or legacy sheetsPerPage
+  const gridSetup = (cols && rows)
+    ? getCustomGridSetup({ cols, rows, orientation, marginMm, gapMm, sourceAspectRatio, autoRotate })
+    : getGridSetup(sheetsPerPage, orientation, configId);
+
+  const effectiveSheetsPerPage = gridSetup.cols * gridSetup.rows;
+  const slotsPerSheet = effectiveSheetsPerPage;
   const totalSheets = Math.ceil(embeddedPages.length / slotsPerSheet);
 
   for (let sheetIdx = 0; sheetIdx < totalSheets; sheetIdx++) {
@@ -380,7 +388,7 @@ export async function generateNUpPdf({
 
     // Sheet footer indicator (very small at margin bottom)
     targetPage.drawText(
-      `MicroPrint Sheet ${sheetIdx + 1} of ${totalSheets}  •  ${sheetsPerPage} Sheets/Page  •  Created by Abhishek`,
+      `MicroPrint Sheet ${sheetIdx + 1} of ${totalSheets}  •  ${gridSetup.cols}×${gridSetup.rows} (${effectiveSheetsPerPage} Pages/Sheet)  •  Created by Abhishek`,
       {
         x: slotInfo.marginPt,
         y: Math.max(4, slotInfo.marginPt / 2),
@@ -401,7 +409,7 @@ export async function generateNUpPdf({
     blobUrl,
     totalSheets,
     totalSrcPages: embeddedPages.length,
-    sheetsPerPage,
+    sheetsPerPage: effectiveSheetsPerPage,
     gridSetup
   };
 }

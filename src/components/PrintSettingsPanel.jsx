@@ -116,13 +116,13 @@ export default function PrintSettingsPanel({
           />
           <div>
             <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <span>Smart Auto-Rotate (Zero Side Waste)</span>
+              <span>Rotate Cards 90° to Fill Slot</span>
               <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                AUTO FIT
+                SIDEWAYS
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-              Rotates cards 90° automatically when slot proportions differ so empty side margins are eliminated.
+              Rotates cards 90° sideways only when it reduces blank side gaps in wide/tall slots.
             </p>
           </div>
         </label>

@@ -22,6 +22,7 @@ import InteractivePreview from './components/InteractivePreview.jsx';
 import AiNotesModal from './components/AiNotesModal.jsx';
 
 import { createSampleLecturePdf, generateNUpPdf } from './utils/pdfProcessor.js';
+import { getOptimalGridForCount } from './utils/gridCalculator.js';
 import { generatePdfFromSyllabus, SAMPLE_SYLLABI } from './utils/syllabusGenerator.js';
 import { PDFDocument } from 'pdf-lib';
 
@@ -38,17 +39,20 @@ export default function App() {
   const [totalPages, setTotalPages] = useState(0);
   const [pageRangeStr, setPageRangeStr] = useState('');
 
-  // Core settings: Sheets per page min 2 max 10
-  const [sheetsPerPage, setSheetsPerPage] = useState(4); // default 4
+  // Core settings: Explicit Horizontal (gridCols) × Vertical (gridRows) layout
+  const [gridCols, setGridCols] = useState(2);
+  const [gridRows, setGridRows] = useState(2);
   const [orientation, setOrientation] = useState('auto'); // 'auto', 'portrait', 'landscape'
-  const [selectedConfigId, setSelectedConfigId] = useState(null);
+  const [sourceAspectRatio, setSourceAspectRatio] = useState(595.28 / 841.89);
+
+  const sheetsPerPage = gridCols * gridRows;
 
   // Finishing & Print settings
   const [marginMm, setMarginMm] = useState(2);
   const [gapMm, setGapMm] = useState(1);
   const [cutLinesStyle, setCutLinesStyle] = useState('dashed');
   const [isDuplexMirror, setIsDuplexMirror] = useState(false);
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
   const [showPageNumbers, setShowPageNumbers] = useState(true);
   const [pageOrder, setPageOrder] = useState('horizontal');
   const [filterMode, setFilterMode] = useState('normal');
@@ -103,9 +107,10 @@ export default function App() {
 
       const result = await generateNUpPdf({
         sourcePdfBytes: bytesToUse,
+        cols: gridCols,
+        rows: gridRows,
         sheetsPerPage,
         orientation,
-        configId: selectedConfigId,
         marginMm,
         gapMm,
         cutLinesStyle,
@@ -115,6 +120,15 @@ export default function App() {
         pageOrder,
         selectedPages
       });
+
+      if (result?.gridSetup) {
+        // Track actual uploaded PDF first-page aspect ratio for live fill meter
+        const srcDoc = await PDFDocument.load(bytesToUse);
+        if (srcDoc.getPageCount() > 0) {
+          const { width, height } = srcDoc.getPage(0).getSize();
+          if (width && height) setSourceAspectRatio(width / height);
+        }
+      }
 
       setGeneratedResult(result);
     } catch (err) {
@@ -126,9 +140,10 @@ export default function App() {
     }
   }, [
     sourcePdfBytes,
+    gridCols,
+    gridRows,
     sheetsPerPage,
     orientation,
-    selectedConfigId,
     marginMm,
     gapMm,
     cutLinesStyle,
@@ -257,8 +272,10 @@ export default function App() {
       setSyllabusSubtitle(subtitle);
       setSyllabusContent(content);
 
-      if (unitsCount && unitsCount >= 2 && unitsCount <= 10) {
-        setSheetsPerPage(unitsCount);
+      if (unitsCount && unitsCount >= 2 && unitsCount <= 20) {
+        const opt = getOptimalGridForCount(unitsCount);
+        setGridCols(opt.cols);
+        setGridRows(opt.rows);
       }
       setActiveTab('syllabus');
 
@@ -308,9 +325,9 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [
-    sheetsPerPage,
+    gridCols,
+    gridRows,
     orientation,
-    selectedConfigId,
     marginMm,
     gapMm,
     cutLinesStyle,
@@ -337,7 +354,7 @@ export default function App() {
     const link = document.createElement('a');
     link.style.display = 'none';
     link.href = url;
-    link.download = `microprint-${sheetsPerPage}-up-${Date.now()}.pdf`;
+    link.download = `microprint-${gridCols}x${gridRows}-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
     setTimeout(() => {
@@ -463,14 +480,19 @@ export default function App() {
               />
             )}
 
-            {/* Sheets Per Page Selector: Min 2, Max 10 */}
+            {/* Custom Horizontal × Vertical Grid Selector */}
             <SheetsPerPageSelector
-              sheetsPerPage={sheetsPerPage}
-              setSheetsPerPage={setSheetsPerPage}
+              cols={gridCols}
+              setCols={setGridCols}
+              rows={gridRows}
+              setRows={setGridRows}
               orientation={orientation}
               setOrientation={setOrientation}
-              selectedConfigId={selectedConfigId}
-              setSelectedConfigId={setSelectedConfigId}
+              marginMm={marginMm}
+              gapMm={gapMm}
+              autoRotate={autoRotate}
+              setAutoRotate={setAutoRotate}
+              sourceAspectRatio={sourceAspectRatio}
             />
 
             {/* Cutting & Print Settings */}
@@ -531,7 +553,7 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-[#080c14] py-6 px-4 text-center text-xs text-slate-500">
         <p>
-          MicroPrint Studio • Converts A4 Pages into Micro-Printing Sheets (Min 2, Max 10) • Created by Abhishek.
+          MicroPrint Studio • Custom Horizontal × Vertical Micro-Printing Sheets • Created by Abhishek.
         </p>
         <p className="mt-1 text-[11px] text-slate-600">
           All processing runs 100% locally in your browser. No files are uploaded to any server.

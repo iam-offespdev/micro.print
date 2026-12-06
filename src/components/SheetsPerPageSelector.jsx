@@ -1,177 +1,279 @@
 import React from 'react';
-import { GRID_PRESETS } from '../utils/gridCalculator.js';
-import { LayoutGrid, Check, Sparkles } from 'lucide-react';
+import { QUICK_GRID_PRESETS, getCustomGridSetup } from '../utils/gridCalculator.js';
+import { LayoutGrid, ArrowLeftRight, ArrowUpDown, Minus, Plus, Sparkles } from 'lucide-react';
 
 export default function SheetsPerPageSelector({
-  sheetsPerPage,
-  setSheetsPerPage,
+  cols,
+  setCols,
+  rows,
+  setRows,
   orientation,
   setOrientation,
-  selectedConfigId,
-  setSelectedConfigId
+  marginMm = 2,
+  gapMm = 1,
+  autoRotate = false,
+  setAutoRotate,
+  sourceAspectRatio
 }) {
-  const currentCount = Math.max(2, Math.min(10, Number(sheetsPerPage) || 4));
-  const preset = GRID_PRESETS[currentCount];
+  const safeCols = Math.max(1, Math.min(10, Number(cols) || 2));
+  const safeRows = Math.max(1, Math.min(10, Number(rows) || 2));
+  const totalPerSheet = safeCols * safeRows;
 
-  const sheetDescriptions = {
-    2: { name: '2 Sheets / Page', badge: '50% Scale (A5)', note: 'Easy to read, great for 2-column lecture slides or half-sheet study booklets.' },
-    3: { name: '3 Sheets / Page', badge: '33% Scale', note: 'Tri-fold strip layout, ideal for quick summary formula cards.' },
-    4: { name: '4 Sheets / Page', badge: 'Popular Choice', note: 'Standard 2×2 grid (A6 size). The most popular format for exam revision sheets!' },
-    5: { name: '5 Sheets / Page', badge: '5-Card Grid', note: 'Balanced 5-slot arrangement for chapters with 5 main units.' },
-    6: { name: '6 Sheets / Page', badge: 'High Density', note: 'Compact 3×2 or 2×3 cards. Fits 6 full slides onto a single sheet of paper.' },
-    7: { name: '7 Sheets / Page', badge: 'Dense 7-Up', note: '7 micro-cards balanced on an A4 sheet for maximum topic packing.' },
-    8: { name: '8 Sheets / Page', badge: 'Pocket Cheat Slips', note: 'Ultra-dense 4×2 or 2×4 micro cards. Perfect for wallet slips and formula cheats!' },
-    9: { name: '9 Sheets / Page', badge: '3×3 Compact Grid', note: 'Exact 3×3 square-balanced grid on Portrait A4 for crisp 9-card study sheets.' },
-    10: { name: '10 Sheets / Page', badge: 'Max Density 10-Up', note: 'Maximum 5×2 or 2×5 micro packing — fits 10 full pages onto a single A4 sheet!' },
-  };
+  const liveGrid = getCustomGridSetup({
+    cols: safeCols,
+    rows: safeRows,
+    orientation,
+    marginMm,
+    gapMm,
+    sourceAspectRatio,
+    autoRotate
+  });
+
+  const isLowFill = liveGrid.fillPercent < 70;
 
   return (
-    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-sm">
-      {/* Title */}
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-sm space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20">
             <LayoutGrid className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              Sheets Per Page
+              Custom Page Grid
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                Min 2 • Max 10
+                Horizontal × Vertical
               </span>
             </h3>
-            <p className="text-xs text-slate-400">Choose how many A4 pages are packed onto 1 printed sheet</p>
+            <p className="text-xs text-slate-400">Decide exact pages across &amp; down per A4 sheet</p>
           </div>
         </div>
 
         <div className="text-right">
-          <span className="text-2xl font-black text-purple-400 tracking-tight">{currentCount}</span>
-          <span className="text-xs text-slate-400 ml-1">per A4</span>
+          <span className="text-2xl font-black text-purple-400 tracking-tight">{totalPerSheet}</span>
+          <span className="text-xs text-slate-400 ml-1">pages/sheet</span>
         </div>
       </div>
 
-      {/* Button Row (2 to 10) */}
-      <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5 mb-4">
-        {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
-          const isSelected = currentCount === num;
-          return (
-            <button
-              key={num}
-              type="button"
-              onClick={() => {
-                setSheetsPerPage(num);
-                setSelectedConfigId(null); // reset to auto config for that count
-              }}
-              className={`relative flex flex-col items-center justify-center py-2 px-0.5 rounded-xl font-bold transition-all ${
-                isSelected
-                  ? 'bg-gradient-to-b from-purple-600 to-indigo-700 text-white shadow-lg shadow-purple-600/30 border border-purple-400 scale-[1.03]'
-                  : 'bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 hover:border-slate-600'
-              }`}
-            >
-              {num === 4 && (
-                <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[9px] uppercase tracking-wider bg-amber-400 text-black px-1.5 py-0.2 rounded-full font-black shadow">
-                  ★
-                </span>
-              )}
-              <span className="text-sm sm:text-base">{num}</span>
-              <span className="text-[9px] font-normal opacity-75">sheets</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Slider Control */}
-      <div className="space-y-2 mb-4">
-        <div className="flex justify-between text-[11px] text-slate-400 font-mono">
-          <span>Min: 2 per page</span>
-          <span>Max: 10 per page</span>
-        </div>
-        <input
-          type="range"
-          min="2"
-          max="10"
-          step="1"
-          value={currentCount}
-          onChange={(e) => {
-            setSheetsPerPage(parseInt(e.target.value, 10));
-            setSelectedConfigId(null);
-          }}
-          className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-500 hover:accent-purple-400"
-        />
-      </div>
-
-      {/* Description & Preset Info */}
-      <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/80 mb-4">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-xs font-bold text-slate-200">
-            {sheetDescriptions[currentCount].name}
-          </span>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-900/60 text-purple-300 border border-purple-700/50">
-            {sheetDescriptions[currentCount].badge}
-          </span>
-        </div>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          {sheetDescriptions[currentCount].note}
-        </p>
-      </div>
-
-      {/* Layout Configurations (Orientation & Grid Arrangements) */}
-      <div className="space-y-3 pt-2 border-t border-slate-800/80">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-slate-300">A4 Sheet Orientation</label>
-          <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-            {[
-              { id: 'auto', label: 'Auto' },
-              { id: 'portrait', label: 'Portrait' },
-              { id: 'landscape', label: 'Landscape' }
-            ].map((opt) => (
+      {/* Horizontal (Columns) & Vertical (Rows) Controls */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Horizontal Pages (Columns) */}
+        <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+              <ArrowLeftRight className="w-3.5 h-3.5 text-purple-400" />
+              <span>Horizontal (Cols)</span>
+            </label>
+            <div className="flex items-center gap-1">
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => {
-                  setOrientation(opt.id);
-                  setSelectedConfigId(null);
-                }}
-                className={`px-2.5 py-1 text-xs rounded font-medium transition ${
-                  orientation === opt.id
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                onClick={() => setCols(Math.max(1, safeCols - 1))}
+                disabled={safeCols <= 1}
+                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <span className="w-7 text-center text-sm font-black text-purple-300 font-mono">
+                {safeCols}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCols(Math.min(10, safeCols + 1))}
+                disabled={safeCols >= 10}
+                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-6 gap-1">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setCols(n)}
+                className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  safeCols === n
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300'
                 }`}
               >
-                {opt.label}
+                {n}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Grid sub-presets if count has multiple arrangements */}
-        {preset?.configs?.length > 1 && (
-          <div>
-            <label className="text-xs font-medium text-slate-300 block mb-1.5">
-              Available Grid Arrangements:
+        {/* Vertical Pages (Rows) */}
+        <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Vertical (Rows)</span>
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {preset.configs.map((cfg) => {
-                const isSelected = selectedConfigId === cfg.id || (!selectedConfigId && cfg.orientation === (orientation === 'auto' ? preset.recommendedOrientation : orientation));
-                return (
-                  <button
-                    key={cfg.id}
-                    type="button"
-                    onClick={() => setSelectedConfigId(cfg.id)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border text-left transition ${
-                      isSelected
-                        ? 'bg-purple-950/50 border-purple-500 text-purple-200'
-                        : 'bg-slate-800/40 border-slate-800 text-slate-400 hover:bg-slate-800/80 hover:text-slate-300'
-                    }`}
-                  >
-                    <span>{cfg.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-purple-400 flex-shrink-0 ml-1" />}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setRows(Math.max(1, safeRows - 1))}
+                disabled={safeRows <= 1}
+                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <span className="w-7 text-center text-sm font-black text-indigo-300 font-mono">
+                {safeRows}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRows(Math.min(10, safeRows + 1))}
+                disabled={safeRows >= 10}
+                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
             </div>
           </div>
-        )}
+
+          <div className="grid grid-cols-6 gap-1">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setRows(n)}
+                className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  safeRows === n
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                    : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Live Visual Grid Diagram & Space Utilization Meter */}
+      <div className="bg-slate-950/70 rounded-xl p-3 border border-slate-800/80 flex items-center gap-3.5">
+        {/* Tiny visual representation of the A4 grid */}
+        <div
+          className={`shrink-0 bg-slate-900 border border-slate-700 rounded p-1 grid gap-0.5 ${
+            liveGrid.orientation === 'landscape' ? 'w-16 h-11' : 'w-11 h-16'
+          }`}
+          style={{
+            gridTemplateColumns: `repeat(${safeCols}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${safeRows}, minmax(0, 1fr))`
+          }}
+        >
+          {Array.from({ length: Math.min(36, totalPerSheet) }).map((_, idx) => (
+            <div key={idx} className="bg-purple-500/40 border border-purple-400/50 rounded-[1px]" />
+          ))}
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-xs font-bold text-slate-200">
+              {safeCols} Horizontal × {safeRows} Vertical ({liveGrid.orientation.toUpperCase()})
+            </span>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                liveGrid.fillPercent >= 75
+                  ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/60'
+                  : 'bg-amber-950/70 text-amber-300 border-amber-700/60'
+              }`}
+            >
+              Space Fill: {liveGrid.fillPercent}%
+            </span>
+          </div>
+
+          <p className="text-[11px] text-slate-400">
+            Card size: <span className="text-slate-200 font-mono">{liveGrid.cardWidthMm}×{liveGrid.cardHeightMm} mm</span> • Total <span className="text-purple-300 font-semibold">{totalPerSheet} pages</span> per A4
+          </p>
+
+          {isLowFill && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <span className="text-[10px] text-amber-300">
+                Side space left when upright —
+              </span>
+              {liveGrid.betterOrientation !== liveGrid.orientation ? (
+                <button
+                  type="button"
+                  onClick={() => setOrientation(liveGrid.betterOrientation)}
+                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 transition cursor-pointer"
+                >
+                  Switch to {liveGrid.betterOrientation} ({liveGrid.betterFillPercent}%)
+                </button>
+              ) : setAutoRotate ? (
+                <button
+                  type="button"
+                  onClick={() => setAutoRotate(true)}
+                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 transition cursor-pointer"
+                >
+                  Rotate 90° to Fill Slot
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Quick 1-Click Presets */}
+      <div>
+        <label className="text-[11px] font-semibold text-slate-400 block mb-1.5 flex items-center gap-1">
+          <Sparkles className="w-3 h-3 text-amber-300" />
+          <span>Quick Presets:</span>
+        </label>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          {QUICK_GRID_PRESETS.map((p) => {
+            const isActive = safeCols === p.cols && safeRows === p.rows;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setCols(p.cols);
+                  setRows(p.rows);
+                  setOrientation('auto');
+                }}
+                className={`py-1.5 px-1 rounded-lg text-center border transition cursor-pointer ${
+                  isActive
+                    ? 'bg-purple-600/90 border-purple-400 text-white shadow-sm'
+                    : 'bg-slate-800/60 hover:bg-slate-700/80 border-slate-700/70 text-slate-300'
+                }`}
+              >
+                <div className="text-xs font-extrabold">{p.sub}</div>
+                <div className="text-[9px] opacity-75">{p.label}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* A4 Sheet Orientation */}
+      <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+        <label className="text-xs font-medium text-slate-300">A4 Sheet Orientation</label>
+        <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+          {[
+            { id: 'auto', label: 'Auto (Best Fit)' },
+            { id: 'portrait', label: 'Portrait' },
+            { id: 'landscape', label: 'Landscape' }
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setOrientation(opt.id)}
+              className={`px-2.5 py-1 text-xs rounded font-medium transition cursor-pointer ${
+                orientation === opt.id
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
     </div>

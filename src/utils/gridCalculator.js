@@ -7,113 +7,121 @@ export const A4_POINTS = {
 export const MM_TO_POINTS = 72 / 25.4; // ~2.83465 pt/mm
 
 /**
- * Default grid configurations for sheets per page (2 to 10)
- * Recommended orientations match standard portrait page proportions to eliminate side waste.
+ * Quick 1-click preset grids (Horizontal cols × Vertical rows)
  */
-export const GRID_PRESETS = {
-  2: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '2x1', label: '2 Cols × 1 Row (Landscape • Full Fill)', cols: 2, rows: 1, orientation: 'landscape' },
-      { id: '1x2', label: '1 Col × 2 Rows (Portrait)', cols: 1, rows: 2, orientation: 'portrait' },
-    ]
-  },
-  3: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '3x1', label: '3 Cols × 1 Row (Landscape Strips)', cols: 3, rows: 1, orientation: 'landscape' },
-      { id: '1x3', label: '1 Col × 3 Rows (Portrait Strips)', cols: 1, rows: 3, orientation: 'portrait' },
-    ]
-  },
-  4: {
-    recommendedOrientation: 'portrait',
-    configs: [
-      { id: '2x2', label: '2 Cols × 2 Rows (Portrait • 100% Fill)', cols: 2, rows: 2, orientation: 'portrait' },
-      { id: '2x2-land', label: '2 Cols × 2 Rows (Landscape)', cols: 2, rows: 2, orientation: 'landscape' },
-      { id: '4x1', label: '4 Cols × 1 Row (Landscape Strip)', cols: 4, rows: 1, orientation: 'landscape' },
-    ]
-  },
-  5: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '3x2-5', label: '3×2 Balanced (5 Cards • Landscape)', cols: 3, rows: 2, orientation: 'landscape', maxSlots: 5 },
-      { id: '2x3-5', label: '2×3 Balanced (5 Cards • Portrait)', cols: 2, rows: 3, orientation: 'portrait', maxSlots: 5 },
-    ]
-  },
-  6: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '3x2', label: '3 Cols × 2 Rows (Landscape)', cols: 3, rows: 2, orientation: 'landscape' },
-      { id: '2x3', label: '2 Cols × 3 Rows (Portrait)', cols: 2, rows: 3, orientation: 'portrait' },
-    ]
-  },
-  7: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '4x2-7', label: '4×2 Balanced (7 Cards • 100% Fit)', cols: 4, rows: 2, orientation: 'landscape', maxSlots: 7 },
-      { id: '2x4-7', label: '2×4 Balanced (7 Cards • Portrait)', cols: 2, rows: 4, orientation: 'portrait', maxSlots: 7 },
-    ]
-  },
-  8: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '4x2', label: '4 Cols × 2 Rows (Landscape • 100% Fill)', cols: 4, rows: 2, orientation: 'landscape' },
-      { id: '2x4', label: '2 Cols × 4 Rows (Portrait Pocket Slips)', cols: 2, rows: 4, orientation: 'portrait' },
-    ]
-  },
-  9: {
-    recommendedOrientation: 'portrait',
-    configs: [
-      { id: '3x3', label: '3 Cols × 3 Rows (Portrait • 100% Fill)', cols: 3, rows: 3, orientation: 'portrait' },
-      { id: '5x2-9', label: '5×2 Grid (9 Cards • Landscape)', cols: 5, rows: 2, orientation: 'landscape', maxSlots: 9 },
-    ]
-  },
-  10: {
-    recommendedOrientation: 'landscape',
-    configs: [
-      { id: '5x2', label: '5 Cols × 2 Rows (Landscape • Max Fit)', cols: 5, rows: 2, orientation: 'landscape' },
-      { id: '2x5', label: '2 Cols × 5 Rows (Portrait Strips)', cols: 2, rows: 5, orientation: 'portrait' },
-    ]
-  }
-};
+export const QUICK_GRID_PRESETS = [
+  { id: '2x1', label: '2 Pages', sub: '2×1', cols: 2, rows: 1, orientation: 'landscape' },
+  { id: '2x2', label: '4 Pages', sub: '2×2', cols: 2, rows: 2, orientation: 'portrait' },
+  { id: '3x2', label: '6 Pages', sub: '3×2', cols: 3, rows: 2, orientation: 'landscape' },
+  { id: '4x2', label: '8 Pages', sub: '4×2', cols: 4, rows: 2, orientation: 'landscape' },
+  { id: '3x3', label: '9 Pages', sub: '3×3', cols: 3, rows: 3, orientation: 'portrait' },
+  { id: '5x2', label: '10 Pages', sub: '5×2', cols: 5, rows: 2, orientation: 'landscape' },
+  { id: '4x3', label: '12 Pages', sub: '4×3', cols: 4, rows: 3, orientation: 'landscape' },
+];
 
 /**
- * Get grid setup for a given sheetsPerPage (2 to 10) and optional preferred orientation
+ * Legacy map helper for unitsCount -> best (cols, rows)
  */
-export function getGridSetup(sheetsPerPage, orientation = 'auto', configId = null) {
-  const count = Math.max(2, Math.min(10, parseInt(sheetsPerPage, 10) || 4));
-  const preset = GRID_PRESETS[count];
-  
-  let selectedConfig;
-  if (configId) {
-    selectedConfig = preset.configs.find(c => c.id === configId);
+export function getOptimalGridForCount(count) {
+  const n = Math.max(1, Math.min(100, parseInt(count, 10) || 4));
+  const map = {
+    1: { cols: 1, rows: 1 },
+    2: { cols: 2, rows: 1 },
+    3: { cols: 3, rows: 1 },
+    4: { cols: 2, rows: 2 },
+    5: { cols: 3, rows: 2 },
+    6: { cols: 3, rows: 2 },
+    7: { cols: 4, rows: 2 },
+    8: { cols: 4, rows: 2 },
+    9: { cols: 3, rows: 3 },
+    10: { cols: 5, rows: 2 },
+    12: { cols: 4, rows: 3 },
+  };
+  if (map[n]) return map[n];
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  return { cols, rows };
+}
+
+/**
+ * Compute custom grid setup from explicit Horizontal (cols) and Vertical (rows) counts.
+ * Automatically picks best A4 sheet orientation when orientation === 'auto'.
+ */
+export function getCustomGridSetup({
+  cols = 2,
+  rows = 2,
+  orientation = 'auto',
+  marginMm = 2,
+  gapMm = 1,
+  sourceAspectRatio = A4_POINTS.portrait.width / A4_POINTS.portrait.height,
+  autoRotate = false
+}) {
+  const safeCols = Math.max(1, Math.min(10, parseInt(cols, 10) || 2));
+  const safeRows = Math.max(1, Math.min(10, parseInt(rows, 10) || 2));
+
+  const calcStats = (orient) => {
+    const pageSize = A4_POINTS[orient];
+    const marginPt = marginMm * MM_TO_POINTS;
+    const gapPt = gapMm * MM_TO_POINTS;
+    const slotW = (pageSize.width - 2 * marginPt - (safeCols - 1) * gapPt) / safeCols;
+    const slotH = (pageSize.height - 2 * marginPt - (safeRows - 1) * gapPt) / safeRows;
+    const slotRatio = slotW / slotH;
+
+    const uprightEff = Math.min(slotRatio / sourceAspectRatio, sourceAspectRatio / slotRatio);
+    const rotatedRatio = 1 / sourceAspectRatio;
+    const rotatedEff = Math.min(slotRatio / rotatedRatio, rotatedRatio / slotRatio);
+    const eff = autoRotate ? Math.max(uprightEff, rotatedEff) : uprightEff;
+
+    return {
+      orient,
+      pageSize,
+      slotW,
+      slotH,
+      uprightEff,
+      eff,
+      fillPercent: Math.round(eff * 100),
+      cardWidthMm: Math.round(slotW / MM_TO_POINTS),
+      cardHeightMm: Math.round(slotH / MM_TO_POINTS)
+    };
+  };
+
+  const portraitStats = calcStats('portrait');
+  const landscapeStats = calcStats('landscape');
+
+  let chosen;
+  if (orientation === 'portrait') {
+    chosen = portraitStats;
+  } else if (orientation === 'landscape') {
+    chosen = landscapeStats;
+  } else {
+    // Auto: pick whichever maximizes upright slot fill (prefers portrait on tie)
+    chosen = portraitStats.uprightEff >= landscapeStats.uprightEff - 0.01 ? portraitStats : landscapeStats;
   }
 
-  if (!selectedConfig) {
-    if (orientation === 'portrait') {
-      selectedConfig = preset.configs.find(c => c.orientation === 'portrait') || preset.configs[0];
-    } else if (orientation === 'landscape') {
-      selectedConfig = preset.configs.find(c => c.orientation === 'landscape') || preset.configs[0];
-    } else {
-      // Auto: pick the recommended one
-      selectedConfig = preset.configs.find(c => c.orientation === preset.recommendedOrientation) || preset.configs[0];
-    }
-  }
-
-  const resolvedOrientation = selectedConfig.orientation;
-  const pageSize = A4_POINTS[resolvedOrientation];
+  const sheetsPerPage = safeCols * safeRows;
 
   return {
-    sheetsPerPage: count,
-    orientation: resolvedOrientation,
-    cols: selectedConfig.cols,
-    rows: selectedConfig.rows,
-    maxSlots: selectedConfig.maxSlots || (selectedConfig.cols * selectedConfig.rows),
-    configId: selectedConfig.id,
-    label: selectedConfig.label,
-    pageSize,
-    availableConfigs: preset.configs
+    cols: safeCols,
+    rows: safeRows,
+    sheetsPerPage,
+    maxSlots: sheetsPerPage,
+    orientation: chosen.orient,
+    pageSize: chosen.pageSize,
+    fillPercent: chosen.fillPercent,
+    cardWidthMm: chosen.cardWidthMm,
+    cardHeightMm: chosen.cardHeightMm,
+    betterOrientation: portraitStats.uprightEff >= landscapeStats.uprightEff ? 'portrait' : 'landscape',
+    betterFillPercent: Math.max(portraitStats.fillPercent, landscapeStats.fillPercent),
+    label: `${safeCols} Horizontal × ${safeRows} Vertical (${chosen.orient.toUpperCase()})`
   };
+}
+
+/**
+ * Legacy compatibility wrapper
+ */
+export function getGridSetup(sheetsPerPage, orientation = 'auto', configId = null) {
+  const { cols, rows } = getOptimalGridForCount(sheetsPerPage);
+  return getCustomGridSetup({ cols, rows, orientation });
 }
 
 /**

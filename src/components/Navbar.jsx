@@ -35,7 +35,7 @@ export default function Navbar({
               </span>
             </div>
             <p className="text-xs text-slate-400 hidden sm:block">
-              Convert A4 Pages to Micro-Print Cheat Sheets (2–10 Sheets/Page)
+              Custom Horizontal × Vertical Micro-Print Cheat Sheets
             </p>
           </div>
         </div>
