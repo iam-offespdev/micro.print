@@ -4,10 +4,10 @@ import { getCustomGridSetup, getGridSetup, calculateSheetSlots } from './gridCal
 /**
  * Main Vector N-Up PDF Converter
  * Converts an input PDF into a custom Horizontal × Vertical micro-printing layout
- * Preserves 100% vector quality of uploaded PDFs.
+ * and embeds any user-positioned resizable floating images directly into the output PDF.
  */
 export async function generateNUpPdf({
-  sourcePdfBytes,
+  sourcePdfBytes = null,
   cols = null,
   rows = null,
   sheetsPerPage = 4,
@@ -20,31 +20,38 @@ export async function generateNUpPdf({
   showPageNumbers = true,
   autoRotate = false,
   pageOrder = 'horizontal', // 'horizontal' or 'vertical'
-  selectedPages = null // null means all pages
+  selectedPages = null, // null means all pages
+  floatingImages = []
 }) {
-  const sourceDoc = await PDFDocument.load(sourcePdfBytes);
-  const totalSrcPages = sourceDoc.getPageCount();
-
-  // Determine active pages
-  let pagesToProcess = [];
-  if (Array.isArray(selectedPages) && selectedPages.length > 0) {
-    pagesToProcess = selectedPages.filter(p => p >= 1 && p <= totalSrcPages).map(p => p - 1);
-  } else {
-    pagesToProcess = Array.from({ length: totalSrcPages }, (_, i) => i);
-  }
-
-  if (pagesToProcess.length === 0) {
-    throw new Error("No pages selected to convert.");
-  }
-
   const targetDoc = await PDFDocument.create();
   const fontBadge = await targetDoc.embedFont(StandardFonts.Helvetica);
   const fontBadgeBold = await targetDoc.embedFont(StandardFonts.HelveticaBold);
 
-  // Embed source pages into target doc first so we know exact source aspect ratio
-  const embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
-  const firstPage = embeddedPages[0];
-  const sourceAspectRatio = firstPage ? (firstPage.width / firstPage.height) : (595.28 / 841.89);
+  let embeddedPages = [];
+  let pagesToProcess = [];
+  let sourceAspectRatio = 595.28 / 841.89;
+
+  if (sourcePdfBytes) {
+    const sourceDoc = await PDFDocument.load(sourcePdfBytes);
+    const totalSrcPages = sourceDoc.getPageCount();
+
+    if (Array.isArray(selectedPages) && selectedPages.length > 0) {
+      pagesToProcess = selectedPages.filter(p => p >= 1 && p <= totalSrcPages).map(p => p - 1);
+    } else {
+      pagesToProcess = Array.from({ length: totalSrcPages }, (_, i) => i);
+    }
+
+    if (pagesToProcess.length === 0) {
+      throw new Error("No pages selected to convert.");
+    }
+
+    embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
+    if (embeddedPages[0]) {
+      sourceAspectRatio = embeddedPages[0].width / embeddedPages[0].height;
+    }
+  } else if (!floatingImages || floatingImages.length === 0) {
+    throw new Error("No PDF or floating images provided.");
+  }
 
   // Get grid configuration from explicit cols × rows or legacy sheetsPerPage
   const gridSetup = (cols && rows)
@@ -53,11 +60,29 @@ export async function generateNUpPdf({
 
   const effectiveSheetsPerPage = gridSetup.cols * gridSetup.rows;
   const slotsPerSheet = effectiveSheetsPerPage;
-  const totalSheets = Math.ceil(embeddedPages.length / slotsPerSheet);
+  const totalSheets = embeddedPages.length > 0
+    ? Math.ceil(embeddedPages.length / slotsPerSheet)
+    : 1;
+
+  // Pre-embed floating images once per document
+  const embeddedOverlayCache = new Map();
+  for (const img of floatingImages) {
+    if (!img?.bytes || img.bytes.byteLength === 0) continue;
+    try {
+      const embImg = img.mimeType === 'image/jpeg'
+        ? await targetDoc.embedJpg(img.bytes)
+        : await targetDoc.embedPng(img.bytes);
+      embeddedOverlayCache.set(img.id, embImg);
+    } catch (e) {
+      console.warn('Could not embed floating image:', img.name, e);
+    }
+  }
 
   for (let sheetIdx = 0; sheetIdx < totalSheets; sheetIdx++) {
     // Add new A4 sheet
-    const targetPage = targetDoc.addPage([gridSetup.pageSize.width, gridSetup.pageSize.height]);
+    const pageW = gridSetup.pageSize.width;
+    const pageH = gridSetup.pageSize.height;
+    const targetPage = targetDoc.addPage([pageW, pageH]);
 
     // Calculate slot coordinates for this sheet
     const slotInfo = calculateSheetSlots({
@@ -74,7 +99,7 @@ export async function generateNUpPdf({
     const startIdx = sheetIdx * slotsPerSheet;
     const endIdx = Math.min(startIdx + slotsPerSheet, embeddedPages.length);
 
-    // Place each page into its slot
+    // Place each source PDF page into its slot
     for (let slotPos = 0; slotPos < (endIdx - startIdx); slotPos++) {
       const pageIndexInProcess = startIdx + slotPos;
       const embedded = embeddedPages[pageIndexInProcess];
@@ -180,6 +205,28 @@ export async function generateNUpPdf({
           dashArray,
           lineCap: LineCapStyle.Round
         });
+      });
+    }
+
+    // Draw Floating Images targeting this sheet (or 'all')
+    for (const img of floatingImages) {
+      const targetMatch = img.sheetTarget === 'all' || Number(img.sheetTarget) === sheetIdx + 1;
+      if (!targetMatch) continue;
+      const embImg = embeddedOverlayCache.get(img.id);
+      if (!embImg) continue;
+
+      const drawW = ((img.widthPct || 25) / 100) * pageW;
+      const ratio = img.aspectRatio || (embImg.width / embImg.height) || 1;
+      const drawH = drawW / ratio;
+      const drawX = ((img.xPct || 0) / 100) * pageW;
+      const drawY = pageH - (((img.yPct || 0) / 100) * pageH) - drawH;
+
+      targetPage.drawImage(embImg, {
+        x: drawX,
+        y: drawY,
+        width: drawW,
+        height: drawH,
+        opacity: img.opacity !== undefined ? img.opacity : 1
       });
     }
 

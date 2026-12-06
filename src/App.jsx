@@ -1,17 +1,39 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Info } from 'lucide-react';
+import { SlidersHorizontal, Eye } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
 
 import Navbar from './components/Navbar.jsx';
 import SheetsPerPageSelector from './components/SheetsPerPageSelector.jsx';
 import PrintSettingsPanel from './components/PrintSettingsPanel.jsx';
 import PdfUploadZone from './components/PdfUploadZone.jsx';
+import FloatingImagesPanel from './components/FloatingImagesPanel.jsx';
 import InteractivePreview from './components/InteractivePreview.jsx';
 
 import { generateNUpPdf } from './utils/pdfProcessor.js';
 import { generateVectorPdfFromText } from './utils/textToPdf.js';
 
 export default function App() {
+  // Light Paper editorial theme by default (Cheatmaker style), with Dark toggle
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('microprint_theme') === 'dark';
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+      localStorage.setItem('microprint_theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('microprint_theme', 'light');
+    }
+  }, [isDark]);
+
+  // Mobile pane toggle ('setup' | 'preview')
+  const [mobileView, setMobileView] = useState('setup');
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Source PDF document state
@@ -20,10 +42,10 @@ export default function App() {
   const [totalPages, setTotalPages] = useState(0);
   const [pageRangeStr, setPageRangeStr] = useState('');
 
-  // Core settings: Explicit Horizontal (gridCols) × Vertical (gridRows) layout
+  // Explicit Horizontal (gridCols) × Vertical (gridRows) layout
   const [gridCols, setGridCols] = useState(2);
   const [gridRows, setGridRows] = useState(2);
-  const [orientation, setOrientation] = useState('auto'); // 'auto', 'portrait', 'landscape'
+  const [orientation, setOrientation] = useState('auto');
   const [sourceAspectRatio, setSourceAspectRatio] = useState(595.28 / 841.89);
 
   const sheetsPerPage = gridCols * gridRows;
@@ -38,13 +60,16 @@ export default function App() {
   const [pageOrder, setPageOrder] = useState('horizontal');
   const [filterMode, setFilterMode] = useState('normal');
 
-  // Generated Result
-  const [generatedResult, setGeneratedResult] = useState(null);
+  // Resizable Floating Images state
+  const [floatingImages, setFloatingImages] = useState([]);
+  const [selectedImageId, setSelectedImageId] = useState(null);
 
-  // Print iframe ref
+  // Preview PDF (no floating images baked in so overlay drags at 60fps) + Final Export PDF (images baked in)
+  const [previewResult, setPreviewResult] = useState(null);
+  const [exportResult, setExportResult] = useState(null);
+
   const printIframeRef = useRef(null);
 
-  // Helper to parse page range string like "1-4, 6"
   const parsePageRange = (str, max) => {
     if (!str || !str.trim()) return null;
     const pages = new Set();
@@ -68,16 +93,21 @@ export default function App() {
     return pages.size > 0 ? Array.from(pages).sort((a, b) => a - b) : null;
   };
 
-  // Re-generate vector N-up PDF whenever settings or source changes
-  const runConversion = useCallback(async (customSourceBytes = null) => {
+  // Generate base vector PDF for live preview
+  const runPreviewConversion = useCallback(async (customSourceBytes = null, customFloating = null) => {
     const bytesToUse = customSourceBytes || sourcePdfBytes;
-    if (!bytesToUse) return;
+    const imgs = customFloating ?? floatingImages;
+    if (!bytesToUse && imgs.length === 0) {
+      setPreviewResult(null);
+      setExportResult(null);
+      return;
+    }
 
     try {
       setIsProcessing(true);
-      const selectedPages = parsePageRange(pageRangeStr, totalPages);
+      const selectedPages = bytesToUse ? parsePageRange(pageRangeStr, totalPages) : null;
 
-      const result = await generateNUpPdf({
+      const baseRes = await generateNUpPdf({
         sourcePdfBytes: bytesToUse,
         cols: gridCols,
         rows: gridRows,
@@ -90,10 +120,15 @@ export default function App() {
         autoRotate,
         showPageNumbers,
         pageOrder,
-        selectedPages
+        selectedPages,
+        floatingImages: [] // rendered live in interactive HTML overlay
       });
 
-      setGeneratedResult(result);
+      setPreviewResult(baseRes);
+
+      if (imgs.length === 0) {
+        setExportResult(baseRes);
+      }
     } catch (err) {
       console.error("Conversion error:", err);
       alert(`Error processing PDF: ${err.message}`);
@@ -101,6 +136,67 @@ export default function App() {
       setIsProcessing(false);
     }
   }, [
+    sourcePdfBytes,
+    floatingImages.length,
+    gridCols,
+    gridRows,
+    sheetsPerPage,
+    orientation,
+    marginMm,
+    gapMm,
+    cutLinesStyle,
+    isDuplexMirror,
+    autoRotate,
+    showPageNumbers,
+    pageOrder,
+    pageRangeStr,
+    totalPages
+  ]);
+
+  // Keep exportResult synced with floatingImages positions & sizes
+  useEffect(() => {
+    if (!sourcePdfBytes && floatingImages.length === 0) {
+      setExportResult(null);
+      return;
+    }
+    if (floatingImages.length === 0) {
+      if (previewResult) setExportResult(previewResult);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const selectedPages = sourcePdfBytes ? parsePageRange(pageRangeStr, totalPages) : null;
+        const baked = await generateNUpPdf({
+          sourcePdfBytes,
+          cols: gridCols,
+          rows: gridRows,
+          sheetsPerPage,
+          orientation,
+          marginMm,
+          gapMm,
+          cutLinesStyle,
+          isDuplexMirror,
+          autoRotate,
+          showPageNumbers,
+          pageOrder,
+          selectedPages,
+          floatingImages
+        });
+        if (!cancelled) setExportResult(baked);
+      } catch (e) {
+        console.error('Export image baking error:', e);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    floatingImages,
+    previewResult,
     sourcePdfBytes,
     gridCols,
     gridRows,
@@ -115,6 +211,30 @@ export default function App() {
     pageOrder,
     pageRangeStr,
     totalPages
+  ]);
+
+  // Trigger preview conversion whenever grid/finishing changes
+  useEffect(() => {
+    if (sourcePdfBytes || floatingImages.length > 0) {
+      const timer = setTimeout(() => {
+        runPreviewConversion();
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    sourcePdfBytes,
+    floatingImages.length,
+    gridCols,
+    gridRows,
+    orientation,
+    marginMm,
+    gapMm,
+    cutLinesStyle,
+    isDuplexMirror,
+    autoRotate,
+    showPageNumbers,
+    pageOrder,
+    pageRangeStr
   ]);
 
   // Handle uploaded PDF file
@@ -136,7 +256,8 @@ export default function App() {
       setTotalPages(pagesCount);
       setPageRangeStr(`1-${pagesCount}`);
 
-      await runConversion(uint8);
+      await runPreviewConversion(uint8);
+      setMobileView('preview');
     } catch (err) {
       console.error("Upload error:", err);
       alert("Could not load PDF file. Please ensure it is a valid unencrypted PDF.");
@@ -145,7 +266,7 @@ export default function App() {
     }
   };
 
-  // Handle direct text upload / paste -> multi-page vector PDF -> micro-print
+  // Handle text upload / paste -> vector PDF -> micro-print
   const handleTextConvert = async ({ text, title, fontSizePt, columns }) => {
     try {
       setIsProcessing(true);
@@ -170,7 +291,8 @@ export default function App() {
       setTotalPages(pagesCount);
       setPageRangeStr(`1-${pagesCount}`);
 
-      await runConversion(textPdfBytes);
+      await runPreviewConversion(textPdfBytes);
+      setMobileView('preview');
     } catch (err) {
       console.error("Text conversion error:", err);
       alert(`Could not convert text to PDF: ${err.message}`);
@@ -179,36 +301,16 @@ export default function App() {
     }
   };
 
-  // Re-run whenever micro-print options change
-  useEffect(() => {
-    if (sourcePdfBytes) {
-      const timer = setTimeout(() => {
-        runConversion();
-      }, 150);
-      return () => clearTimeout(timer);
-    }
-  }, [
-    gridCols,
-    gridRows,
-    orientation,
-    marginMm,
-    gapMm,
-    cutLinesStyle,
-    isDuplexMirror,
-    autoRotate,
-    showPageNumbers,
-    pageOrder,
-    pageRangeStr
-  ]);
+  const getActiveExport = () => exportResult || previewResult;
 
-  // Download Generated PDF
   const handleDownload = () => {
-    if (!generatedResult?.pdfBytes || generatedResult.pdfBytes.byteLength === 0) {
-      alert("No valid PDF data available to download. Please upload a PDF or convert text first.");
+    const active = getActiveExport();
+    if (!active?.pdfBytes || active.pdfBytes.byteLength === 0) {
+      alert("Upload a PDF, paste text, or add an image first.");
       return;
     }
-    const blob = generatedResult.blob || new Blob([generatedResult.pdfBytes], { type: 'application/pdf' });
-    const url = generatedResult.blobUrl || URL.createObjectURL(blob);
+    const blob = active.blob || new Blob([active.pdfBytes], { type: 'application/pdf' });
+    const url = active.blobUrl || URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.style.display = 'none';
     link.href = url;
@@ -216,25 +318,23 @@ export default function App() {
     document.body.appendChild(link);
     link.click();
     setTimeout(() => {
-      if (document.body.contains(link)) {
-        document.body.removeChild(link);
-      }
+      if (document.body.contains(link)) document.body.removeChild(link);
     }, 2000);
   };
 
-  // Open PDF directly in a new browser tab
   const handleOpenInTab = () => {
-    if (!generatedResult?.pdfBytes || generatedResult.pdfBytes.byteLength === 0) return;
-    const blob = generatedResult.blob || new Blob([generatedResult.pdfBytes], { type: 'application/pdf' });
-    const url = generatedResult.blobUrl || URL.createObjectURL(blob);
+    const active = getActiveExport();
+    if (!active?.pdfBytes || active.pdfBytes.byteLength === 0) return;
+    const blob = active.blob || new Blob([active.pdfBytes], { type: 'application/pdf' });
+    const url = active.blobUrl || URL.createObjectURL(blob);
     window.open(url, '_blank');
   };
 
-  // Direct Browser Print
   const handlePrint = () => {
-    if (!generatedResult?.pdfBytes || generatedResult.pdfBytes.byteLength === 0) return;
-    const blob = generatedResult.blob || new Blob([generatedResult.pdfBytes], { type: 'application/pdf' });
-    const url = generatedResult.blobUrl || URL.createObjectURL(blob);
+    const active = getActiveExport();
+    if (!active?.pdfBytes || active.pdfBytes.byteLength === 0) return;
+    const blob = active.blob || new Blob([active.pdfBytes], { type: 'application/pdf' });
+    const url = active.blobUrl || URL.createObjectURL(blob);
 
     if (printIframeRef.current) {
       printIframeRef.current.src = url;
@@ -244,9 +344,7 @@ export default function App() {
           printIframeRef.current.contentWindow.print();
         } catch (e) {
           const printWindow = window.open(url);
-          if (printWindow) {
-            printWindow.onload = () => printWindow.print();
-          }
+          if (printWindow) printWindow.onload = () => printWindow.print();
         }
       };
     }
@@ -257,32 +355,84 @@ export default function App() {
     setCurrentFile(null);
     setTotalPages(0);
     setPageRangeStr('');
-    setGeneratedResult(null);
+    if (floatingImages.length === 0) {
+      setPreviewResult(null);
+      setExportResult(null);
+    }
   };
 
+  const hasDocument = !!(exportResult || previewResult);
+
   return (
-    <div className="min-h-screen flex flex-col text-slate-100 selection:bg-violet-600 selection:text-white">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Cheatmaker architectural top grid background */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[360px] hero-grid-bg z-0" />
+
       {/* Hidden print iframe */}
       <iframe ref={printIframeRef} className="hidden" title="Print Frame" />
 
-      {/* Main Top Navigation */}
+      {/* Top Navigation */}
       <Navbar
         onPrint={handlePrint}
         onDownload={handleDownload}
         onOpenInTab={handleOpenInTab}
         isProcessing={isProcessing}
-        hasDocument={!!generatedResult}
-        totalSrcPages={generatedResult?.totalSrcPages || 0}
-        totalSheets={generatedResult?.totalSheets || 0}
+        hasDocument={hasDocument}
+        totalSrcPages={previewResult?.totalSrcPages || 0}
+        totalSheets={previewResult?.totalSheets || 0}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
       />
 
-      {/* Main Workbench Container */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      {/* Editorial Hero Heading */}
+      <section className="relative z-10 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-6 sm:pt-8 pb-4 text-center">
+        <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight leading-[1.12] text-zinc-900 dark:text-zinc-50">
+          Turn PDFs &amp; notes into{' '}
+          <span className="amber-highlight">printable micro-sheets.</span>
+        </h1>
+        <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-2.5 max-w-xl mx-auto">
+          Upload a PDF or paste text, set exact Horizontal × Vertical cards, float resizable images, and export pure vector sheets.
+        </p>
+      </section>
+
+      {/* Mobile Sticky Setup / Preview Tab Bar (< lg) */}
+      <div className="lg:hidden sticky top-14 z-30 bg-[#fafafa]/90 dark:bg-[#09090b]/90 backdrop-blur-md border-y border-zinc-200 dark:border-zinc-800 px-3 py-2">
+        <div className="grid grid-cols-2 gap-1.5 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-full border border-zinc-200 dark:border-zinc-800">
+          <button
+            type="button"
+            onClick={() => setMobileView('setup')}
+            className={`flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition cursor-pointer ${
+              mobileView === 'setup'
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>01–04 Setup</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('preview')}
+            className={`flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition cursor-pointer ${
+              mobileView === 'preview'
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>
+              Preview {previewResult ? `(${previewResult.totalSheets})` : ''}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Workbench */}
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           
-          {/* Left Column: Controls & Input */}
-          <div className="lg:col-span-5 xl:col-span-4 space-y-4">
-            
+          {/* Left Column: Controls */}
+          <div className={`lg:col-span-5 space-y-4 ${mobileView === 'setup' ? 'block' : 'hidden lg:block'}`}>
             <PdfUploadZone
               onFileUpload={handleFileUpload}
               onTextConvert={handleTextConvert}
@@ -294,7 +444,6 @@ export default function App() {
               totalPages={totalPages}
             />
 
-            {/* Custom Horizontal × Vertical Grid Selector */}
             <SheetsPerPageSelector
               cols={gridCols}
               setCols={setGridCols}
@@ -309,7 +458,14 @@ export default function App() {
               sourceAspectRatio={sourceAspectRatio}
             />
 
-            {/* Cutting & Print Settings */}
+            <FloatingImagesPanel
+              floatingImages={floatingImages}
+              setFloatingImages={setFloatingImages}
+              selectedImageId={selectedImageId}
+              setSelectedImageId={setSelectedImageId}
+              totalSheets={previewResult?.totalSheets || 1}
+            />
+
             <PrintSettingsPanel
               marginMm={marginMm}
               setMarginMm={setMarginMm}
@@ -328,49 +484,45 @@ export default function App() {
               filterMode={filterMode}
               setFilterMode={setFilterMode}
             />
-
-            {/* Micro-Printing Pro Tips Card */}
-            <div className="p-4 rounded-2xl bg-[#0a0f1d]/60 border border-white/[0.06] text-xs text-slate-400 space-y-2">
-              <h4 className="font-bold text-slate-200 flex items-center gap-1.5">
-                <Info className="w-4 h-4 text-violet-400" />
-                <span>Tips for Perfect Exam Micro-Prints</span>
-              </h4>
-              <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
-                <li>Set printer scaling to <strong className="text-slate-200">100% (Actual Size)</strong> so cut guides line up.</li>
-                <li>For double-sided printing, enable <strong className="text-slate-200">Duplex Cut Mirroring</strong> to keep front/back cards aligned.</li>
-                <li>All PDF scaling uses pure vector coordinates for razor-sharp print clarity.</li>
-              </ul>
-            </div>
-
           </div>
 
-          {/* Right Column: Live Interactive A4 Sheet Preview */}
-          <div className="lg:col-span-7 xl:col-span-8 sticky top-20">
+          {/* Right Column: Live Interactive Sheet Preview */}
+          <div className={`lg:col-span-7 lg:sticky lg:top-20 ${mobileView === 'preview' ? 'block' : 'hidden lg:block'}`}>
             <InteractivePreview
-              generatedPdfBytes={generatedResult?.pdfBytes}
-              totalSheets={generatedResult?.totalSheets || 0}
+              generatedPdfBytes={previewResult?.pdfBytes}
+              totalSheets={previewResult?.totalSheets || 0}
               sheetsPerPage={sheetsPerPage}
-              gridSetup={generatedResult?.gridSetup}
+              gridSetup={previewResult?.gridSetup}
               filterMode={filterMode}
               isProcessing={isProcessing}
               onPrint={handlePrint}
               onDownload={handleDownload}
               onOpenInTab={handleOpenInTab}
               onFileUpload={handleFileUpload}
+              floatingImages={floatingImages}
+              setFloatingImages={setFloatingImages}
+              selectedImageId={selectedImageId}
+              setSelectedImageId={setSelectedImageId}
             />
           </div>
 
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/[0.06] bg-[#050811] py-5 px-4 text-center text-xs text-slate-500">
-        <p>
-          MicroPrint Studio • Custom Horizontal × Vertical Vector PDF &amp; Text Micro-Printer • Created by Abhishek.
-        </p>
-        <p className="mt-1 text-[11px] text-slate-600">
-          All processing runs 100% locally in your browser. No files are uploaded to any server.
-        </p>
+      {/* Cheatmaker Pure Black Editorial Footer */}
+      <footer className="bg-black text-zinc-300 border-t border-zinc-800 py-8 px-4 sm:px-6 mt-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div>
+            <p className="font-semibold text-white text-sm">MicroPrint Studio</p>
+            <p className="text-zinc-400 mt-0.5">
+              100% browser-local vector micro-printing · Custom Horizontal × Vertical · Floating Images
+            </p>
+          </div>
+          <div className="text-center sm:text-right font-mono text-[11px] text-zinc-400">
+            <p className="text-white font-semibold">Created by Abhishek.</p>
+            <p className="text-zinc-500 mt-0.5">No files leave your device.</p>
+          </div>
+        </div>
       </footer>
     </div>
   );

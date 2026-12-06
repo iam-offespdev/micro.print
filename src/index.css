@@ -1,35 +1,88 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-page: #fafafa;
+  --bg-card: #ffffff;
+  --bg-muted: #f4f4f5;
+  --bg-mat: #f4f4f5;
+  --text-ink: #18181b;
+  --text-muted: #71717a;
+  --border-hairline: #e4e4e7;
+  --grid-line: rgba(212, 212, 216, 0.45);
+  --mat-dot: rgba(161, 161, 170, 0.35);
+}
+
+.dark {
+  --bg-page: #09090b;
+  --bg-card: #18181b;
+  --bg-muted: #27272a;
+  --bg-mat: #0f0f12;
+  --text-ink: #fafafa;
+  --text-muted: #a1a1aa;
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --grid-line: rgba(255, 255, 255, 0.05);
+  --mat-dot: rgba(113, 113, 122, 0.25);
+}
+
 @layer base {
   * {
     box-sizing: border-box;
   }
   body {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #060913;
-    background-image:
-      radial-gradient(ellipse 75% 45% at 15% -5%, rgba(124, 58, 237, 0.14), transparent 70%),
-      radial-gradient(ellipse 65% 45% at 88% 0%, rgba(79, 70, 229, 0.12), transparent 65%);
-    background-attachment: fixed;
+    font-family: 'Instrument Sans', system-ui, -apple-system, Arial, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-ink);
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
   .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
-/* Workbench studio surface & dot-mat preview */
-.studio-card {
-  background: rgba(13, 19, 34, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 12px 36px -12px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(18px);
+/* Cheatmaker subtle top architectural grid fading radially */
+.hero-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 50% at 50% 0%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 50% at 50% 0%, black 35%, transparent 100%);
 }
 
+/* Crisp Cheatmaker Paper Card */
+.paper-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Warm amber editorial highlighter underline */
+.amber-highlight {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+}
+.amber-highlight::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0.08em;
+  height: 0.38em;
+  background-color: rgba(254, 230, 133, 0.72);
+  z-index: -1;
+  border-radius: 2px;
+}
+.dark .amber-highlight::after {
+  background-color: rgba(217, 119, 6, 0.35);
+}
+
+/* Workbench dot mat behind the A4 sheet */
 .workbench-mat {
-  background-color: #050811;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-color: var(--bg-mat);
+  background-image: radial-gradient(var(--mat-dot) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -39,14 +92,14 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(10, 15, 28, 0.6);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(139, 92, 246, 0.35);
+  background: rgba(113, 113, 122, 0.3);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 92, 246, 0.75);
+  background: rgba(113, 113, 122, 0.55);
 }
 
 /* Print Styles */

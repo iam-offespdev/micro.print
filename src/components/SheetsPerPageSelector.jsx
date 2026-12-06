@@ -1,6 +1,6 @@
 import React from 'react';
 import { QUICK_GRID_PRESETS, getCustomGridSetup } from '../utils/gridCalculator.js';
-import { ArrowLeftRight, ArrowUpDown, Minus, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpDown, Minus, Plus } from 'lucide-react';
 
 export default function SheetsPerPageSelector({
   cols,
@@ -32,37 +32,38 @@ export default function SheetsPerPageSelector({
   const isLowFill = liveGrid.fillPercent < 70;
 
   return (
-    <div className="studio-card rounded-2xl p-4 sm:p-5 space-y-4">
+    <div className="paper-card rounded-2xl p-4 sm:p-5 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="w-6 h-6 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-extrabold flex items-center justify-center">
-            2
-          </span>
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2 leading-tight">
-              <span>Custom Page Grid</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25">
-                Horizontal × Vertical
-              </span>
-            </h3>
-            <p className="text-[11px] text-slate-400">Set pages across and down per A4 sheet</p>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10.5px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              02 · Page Grid
+            </span>
+            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#fef3c6] text-[#b75000] uppercase">
+              {safeCols}×{safeRows}
+            </span>
           </div>
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 mt-0.5">
+            Horizontal × Vertical Layout
+          </h3>
         </div>
 
         <div className="text-right">
-          <span className="text-2xl font-black text-violet-400 tracking-tight">{totalPerSheet}</span>
-          <span className="text-[11px] text-slate-400 ml-1">pages/sheet</span>
+          <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight font-mono">
+            {totalPerSheet}
+          </span>
+          <span className="text-[11px] text-zinc-500 dark:text-zinc-400 ml-1">pages/sheet</span>
         </div>
       </div>
 
       {/* Horizontal (Columns) & Vertical (Rows) Controls */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {/* Horizontal Pages (Columns) */}
-        <div className="bg-[#070b14]/80 border border-white/[0.06] rounded-xl p-3 space-y-2.5">
+        {/* Horizontal */}
+        <div className="bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <ArrowLeftRight className="w-3.5 h-3.5 text-violet-400" />
+            <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+              <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-500" />
               <span>Horizontal</span>
             </label>
             <div className="flex items-center gap-1">
@@ -70,18 +71,18 @@ export default function SheetsPerPageSelector({
                 type="button"
                 onClick={() => setCols(Math.max(1, safeCols - 1))}
                 disabled={safeCols <= 1}
-                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
               >
                 <Minus className="w-3 h-3" />
               </button>
-              <span className="w-6 text-center text-sm font-black text-violet-300 font-mono">
+              <span className="w-6 text-center text-sm font-bold text-zinc-900 dark:text-zinc-100 font-mono">
                 {safeCols}
               </span>
               <button
                 type="button"
                 onClick={() => setCols(Math.min(10, safeCols + 1))}
                 disabled={safeCols >= 10}
-                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -94,10 +95,10 @@ export default function SheetsPerPageSelector({
                 key={n}
                 type="button"
                 onClick={() => setCols(n)}
-                className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`py-2 sm:py-1.5 rounded-lg text-xs font-semibold font-mono transition cursor-pointer ${
                   safeCols === n
-                    ? 'bg-violet-600 text-white shadow-md shadow-violet-600/30'
-                    : 'bg-slate-800/75 hover:bg-slate-700 text-slate-300'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900'
+                    : 'bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'
                 }`}
               >
                 {n}
@@ -106,11 +107,11 @@ export default function SheetsPerPageSelector({
           </div>
         </div>
 
-        {/* Vertical Pages (Rows) */}
-        <div className="bg-[#070b14]/80 border border-white/[0.06] rounded-xl p-3 space-y-2.5">
+        {/* Vertical */}
+        <div className="bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
+            <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-zinc-500" />
               <span>Vertical</span>
             </label>
             <div className="flex items-center gap-1">
@@ -118,18 +119,18 @@ export default function SheetsPerPageSelector({
                 type="button"
                 onClick={() => setRows(Math.max(1, safeRows - 1))}
                 disabled={safeRows <= 1}
-                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
               >
                 <Minus className="w-3 h-3" />
               </button>
-              <span className="w-6 text-center text-sm font-black text-indigo-300 font-mono">
+              <span className="w-6 text-center text-sm font-bold text-zinc-900 dark:text-zinc-100 font-mono">
                 {safeRows}
               </span>
               <button
                 type="button"
                 onClick={() => setRows(Math.min(10, safeRows + 1))}
                 disabled={safeRows >= 10}
-                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center disabled:opacity-30 transition cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -142,10 +143,10 @@ export default function SheetsPerPageSelector({
                 key={n}
                 type="button"
                 onClick={() => setRows(n)}
-                className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`py-2 sm:py-1.5 rounded-lg text-xs font-semibold font-mono transition cursor-pointer ${
                   safeRows === n
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                    : 'bg-slate-800/75 hover:bg-slate-700 text-slate-300'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900'
+                    : 'bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'
                 }`}
               >
                 {n}
@@ -155,10 +156,10 @@ export default function SheetsPerPageSelector({
         </div>
       </div>
 
-      {/* Live Visual Grid Diagram & Space Utilization Meter */}
-      <div className="bg-[#070b14]/85 rounded-xl p-3 border border-white/[0.06] flex items-center gap-3.5">
+      {/* Live Mini Grid Preview + Fill Indicator */}
+      <div className="bg-zinc-50 dark:bg-zinc-900/70 rounded-xl p-3 border border-zinc-200 dark:border-zinc-800 flex items-center gap-3.5">
         <div
-          className={`shrink-0 bg-slate-900 border border-slate-700/80 rounded-md p-1 grid gap-[2px] shadow-inner ${
+          className={`shrink-0 bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded p-1 grid gap-[2px] ${
             liveGrid.orientation === 'landscape' ? 'w-16 h-11' : 'w-11 h-16'
           }`}
           style={{
@@ -169,41 +170,41 @@ export default function SheetsPerPageSelector({
           {Array.from({ length: Math.min(36, totalPerSheet) }).map((_, idx) => (
             <div
               key={idx}
-              className="bg-violet-500/35 border border-violet-400/50 rounded-[1px]"
+              className="bg-amber-200/80 dark:bg-amber-500/30 border border-amber-400/70 dark:border-amber-500/50 rounded-[1px]"
             />
           ))}
         </div>
 
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-xs font-bold text-slate-100">
+            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               {safeCols} Horizontal × {safeRows} Vertical ({liveGrid.orientation.toUpperCase()})
             </span>
             <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+              className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full ${
                 liveGrid.fillPercent >= 75
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-[#fef3c6] text-[#b75000]'
               }`}
             >
-              Space Fill: {liveGrid.fillPercent}%
+              Fill: {liveGrid.fillPercent}%
             </span>
           </div>
 
-          <p className="text-[11px] text-slate-400">
-            Card: <span className="text-slate-200 font-mono">{liveGrid.cardWidthMm}×{liveGrid.cardHeightMm} mm</span> • Total <span className="text-violet-300 font-semibold">{totalPerSheet} pages</span> per A4
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+            Card: {liveGrid.cardWidthMm}×{liveGrid.cardHeightMm} mm · {totalPerSheet} pages/A4
           </p>
 
           {isLowFill && (
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <span className="text-[10px] text-amber-300">
-                Side space left when upright —
+              <span className="text-[10px] text-amber-700 dark:text-amber-300">
+                Side space left upright —
               </span>
               {liveGrid.betterOrientation !== liveGrid.orientation ? (
                 <button
                   type="button"
                   onClick={() => setOrientation(liveGrid.betterOrientation)}
-                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 transition cursor-pointer"
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#fef3c6] text-[#b75000] hover:opacity-90 transition cursor-pointer"
                 >
                   Use {liveGrid.betterOrientation} ({liveGrid.betterFillPercent}%)
                 </button>
@@ -211,9 +212,9 @@ export default function SheetsPerPageSelector({
                 <button
                   type="button"
                   onClick={() => setAutoRotate(true)}
-                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 transition cursor-pointer"
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#fef3c6] text-[#b75000] hover:opacity-90 transition cursor-pointer"
                 >
-                  Rotate 90° to Fill Slot
+                  Rotate 90° to Fill
                 </button>
               ) : null}
             </div>
@@ -221,12 +222,11 @@ export default function SheetsPerPageSelector({
         </div>
       </div>
 
-      {/* Quick 1-Click Presets */}
+      {/* Quick Presets */}
       <div>
-        <label className="text-[11px] font-semibold text-slate-400 block mb-1.5 flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-amber-300" />
-          <span>Quick Presets:</span>
-        </label>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block mb-1.5">
+          Quick Presets
+        </span>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
           {QUICK_GRID_PRESETS.map((p) => {
             const isActive = safeCols === p.cols && safeRows === p.rows;
@@ -241,11 +241,11 @@ export default function SheetsPerPageSelector({
                 }}
                 className={`py-1.5 px-1 rounded-xl text-center border transition cursor-pointer ${
                   isActive
-                    ? 'bg-violet-600/90 border-violet-400 text-white shadow-sm shadow-violet-600/30'
-                    : 'bg-slate-800/55 hover:bg-slate-700/80 border-white/[0.06] text-slate-300'
+                    ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-zinc-50 dark:text-zinc-900'
+                    : 'bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >
-                <div className="text-xs font-extrabold">{p.sub}</div>
+                <div className="text-xs font-bold font-mono">{p.sub}</div>
                 <div className="text-[9px] opacity-75">{p.label}</div>
               </button>
             );
@@ -253,10 +253,12 @@ export default function SheetsPerPageSelector({
         </div>
       </div>
 
-      {/* A4 Sheet Orientation */}
-      <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.06]">
-        <label className="text-xs font-medium text-slate-300">Sheet Orientation</label>
-        <div className="flex bg-[#070b14] p-0.5 rounded-xl border border-white/[0.06]">
+      {/* Sheet Orientation */}
+      <div className="flex items-center justify-between pt-2.5 border-t border-zinc-200 dark:border-zinc-800">
+        <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          Sheet Orientation
+        </label>
+        <div className="flex bg-zinc-100 dark:bg-zinc-800 p-0.5 rounded-full border border-zinc-200 dark:border-zinc-700">
           {[
             { id: 'auto', label: 'Auto' },
             { id: 'portrait', label: 'Portrait' },
@@ -266,10 +268,10 @@ export default function SheetsPerPageSelector({
               key={opt.id}
               type="button"
               onClick={() => setOrientation(opt.id)}
-              className={`px-3 py-1 text-xs rounded-lg font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 text-xs rounded-full font-medium transition cursor-pointer ${
                 orientation === opt.id
-                  ? 'bg-violet-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               {opt.label}
@@ -277,7 +279,6 @@ export default function SheetsPerPageSelector({
           ))}
         </div>
       </div>
-
     </div>
   );
 }
