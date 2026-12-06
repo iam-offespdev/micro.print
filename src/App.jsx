@@ -38,16 +38,17 @@ export default function App() {
   const [totalPages, setTotalPages] = useState(0);
   const [pageRangeStr, setPageRangeStr] = useState('');
 
-  // Core settings: Sheets per page min 2 max 8
+  // Core settings: Sheets per page min 2 max 10
   const [sheetsPerPage, setSheetsPerPage] = useState(4); // default 4
   const [orientation, setOrientation] = useState('auto'); // 'auto', 'portrait', 'landscape'
   const [selectedConfigId, setSelectedConfigId] = useState(null);
 
   // Finishing & Print settings
-  const [marginMm, setMarginMm] = useState(4);
+  const [marginMm, setMarginMm] = useState(2);
   const [gapMm, setGapMm] = useState(1);
   const [cutLinesStyle, setCutLinesStyle] = useState('dashed');
   const [isDuplexMirror, setIsDuplexMirror] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(true);
   const [showPageNumbers, setShowPageNumbers] = useState(true);
   const [pageOrder, setPageOrder] = useState('horizontal');
   const [filterMode, setFilterMode] = useState('normal');
@@ -109,6 +110,7 @@ export default function App() {
         gapMm,
         cutLinesStyle,
         isDuplexMirror,
+        autoRotate,
         showPageNumbers,
         pageOrder,
         selectedPages
@@ -131,6 +133,7 @@ export default function App() {
     gapMm,
     cutLinesStyle,
     isDuplexMirror,
+    autoRotate,
     showPageNumbers,
     pageOrder,
     pageRangeStr,
@@ -170,17 +173,17 @@ export default function App() {
     }
   };
 
-  // Load Sample 8-Page Lecture Notes
+  // Load Sample 10-Page Lecture Notes
   const handleLoadSample = async () => {
     try {
       setIsProcessing(true);
-      setStatusMessage('Generating 8-Page Sample Exam Notes...');
-      const sampleBytes = await createSampleLecturePdf(8);
+      setStatusMessage('Generating 10-Page Sample Exam Notes...');
+      const sampleBytes = await createSampleLecturePdf(10);
 
       setSourcePdfBytes(sampleBytes);
-      setCurrentFile({ name: 'CS_Exam_Quick_Revision_Sample.pdf', size: sampleBytes.length, pages: 8 });
-      setTotalPages(8);
-      setPageRangeStr('1-8');
+      setCurrentFile({ name: 'CS_Exam_Quick_Revision_Sample.pdf', size: sampleBytes.length, pages: 10 });
+      setTotalPages(10);
+      setPageRangeStr('1-10');
 
       await runConversion(sampleBytes);
 
@@ -254,7 +257,7 @@ export default function App() {
       setSyllabusSubtitle(subtitle);
       setSyllabusContent(content);
 
-      if (unitsCount && unitsCount >= 2 && unitsCount <= 8) {
+      if (unitsCount && unitsCount >= 2 && unitsCount <= 10) {
         setSheetsPerPage(unitsCount);
       }
       setActiveTab('syllabus');
@@ -312,6 +315,7 @@ export default function App() {
     gapMm,
     cutLinesStyle,
     isDuplexMirror,
+    autoRotate,
     showPageNumbers,
     pageOrder,
     pageRangeStr
@@ -421,12 +425,12 @@ export default function App() {
         </div>
       )}
 
-      {/* Main App Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main App Container (Maximized width to minimize empty side margins) */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
           
-          {/* Left Column: Controls & Input (5 cols) */}
-          <div className="lg:col-span-5 space-y-5">
+          {/* Left Column: Controls & Input (5 cols, 4 cols on xl) */}
+          <div className="lg:col-span-5 xl:col-span-4 space-y-4">
             
             {/* Input Selection: Either PDF Upload or Syllabus Mode */}
             {activeTab === 'pdf' ? (
@@ -459,7 +463,7 @@ export default function App() {
               />
             )}
 
-            {/* Sheets Per Page Selector: Min 2, Max 8 */}
+            {/* Sheets Per Page Selector: Min 2, Max 10 */}
             <SheetsPerPageSelector
               sheetsPerPage={sheetsPerPage}
               setSheetsPerPage={setSheetsPerPage}
@@ -479,6 +483,8 @@ export default function App() {
               setCutLinesStyle={setCutLinesStyle}
               isDuplexMirror={isDuplexMirror}
               setIsDuplexMirror={setIsDuplexMirror}
+              autoRotate={autoRotate}
+              setAutoRotate={setAutoRotate}
               showPageNumbers={showPageNumbers}
               setShowPageNumbers={setShowPageNumbers}
               pageOrder={pageOrder}
@@ -502,8 +508,8 @@ export default function App() {
 
           </div>
 
-          {/* Right Column: Live Interactive A4 Sheet Preview (7 cols) */}
-          <div className="lg:col-span-7 sticky top-20">
+          {/* Right Column: Live Interactive A4 Sheet Preview (7 cols, 8 cols on xl) */}
+          <div className="lg:col-span-7 xl:col-span-8 sticky top-20">
             <InteractivePreview
               generatedPdfBytes={generatedResult?.pdfBytes}
               blobUrl={generatedResult?.blobUrl}
@@ -525,7 +531,7 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-[#080c14] py-6 px-4 text-center text-xs text-slate-500">
         <p>
-          MicroPrint Studio • Converts A4 Pages into Micro-Printing Sheets (Min 2, Max 8) • Created by Abhishek.
+          MicroPrint Studio • Converts A4 Pages into Micro-Printing Sheets (Min 2, Max 10) • Created by Abhishek.
         </p>
         <p className="mt-1 text-[11px] text-slate-600">
           All processing runs 100% locally in your browser. No files are uploaded to any server.

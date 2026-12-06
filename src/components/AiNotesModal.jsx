@@ -268,7 +268,7 @@ export default function AiNotesModal({
                 <span>Divide into Micro Cards</span>
               </label>
               <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-                {[2, 4, 6, 8].map((n) => (
+                {[2, 4, 6, 8, 10].map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -279,7 +279,7 @@ export default function AiNotesModal({
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {n} Cards
+                    {n}
                   </button>
                 ))}
               </div>

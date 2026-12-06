@@ -16,7 +16,7 @@ export default function Navbar({
 }) {
   return (
     <header className="border-b border-slate-800 bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
         
         {/* Brand */}
         <div className="flex items-center gap-3">
@@ -35,7 +35,7 @@ export default function Navbar({
               </span>
             </div>
             <p className="text-xs text-slate-400 hidden sm:block">
-              Convert A4 Pages to Micro-Print Cheat Sheets (2–8 Sheets/Page)
+              Convert A4 Pages to Micro-Print Cheat Sheets (2–10 Sheets/Page)
             </p>
           </div>
         </div>

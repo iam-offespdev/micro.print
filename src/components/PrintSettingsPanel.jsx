@@ -10,6 +10,8 @@ export default function PrintSettingsPanel({
   setCutLinesStyle,
   isDuplexMirror,
   setIsDuplexMirror,
+  autoRotate,
+  setAutoRotate,
   showPageNumbers,
   setShowPageNumbers,
   pageOrder,
@@ -67,7 +69,7 @@ export default function PrintSettingsPanel({
             Outer Margin: <span className="text-purple-400 font-mono">{marginMm}mm</span>
           </label>
           <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-            {[0, 3, 5, 8].map((mm) => (
+            {[0, 1, 2, 4].map((mm) => (
               <button
                 key={mm}
                 type="button"
@@ -87,7 +89,7 @@ export default function PrintSettingsPanel({
             Card Gap: <span className="text-purple-400 font-mono">{gapMm}mm</span>
           </label>
           <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-            {[0, 1, 2, 4].map((mm) => (
+            {[0, 0.5, 1, 2].map((mm) => (
               <button
                 key={mm}
                 type="button"
@@ -103,27 +105,49 @@ export default function PrintSettingsPanel({
         </div>
       </div>
 
-      {/* Duplex / Double-Sided Alignment Switch */}
-      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+      {/* Smart Auto-Rotate to Minimize Empty Side Space */}
+      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
-            checked={isDuplexMirror}
-            onChange={(e) => setIsDuplexMirror(e.target.checked)}
+            checked={autoRotate}
+            onChange={(e) => setAutoRotate(e.target.checked)}
             className="mt-0.5 w-4 h-4 rounded text-purple-600 bg-slate-800 border-slate-700 focus:ring-purple-500 accent-purple-600"
           />
           <div>
             <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <span>Duplex Cut Mirroring (2-Sided Print)</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
-                PRO TIP
+              <span>Smart Auto-Rotate (Zero Side Waste)</span>
+              <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                AUTO FIT
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-              Horizontally mirrors columns on back pages so cards align back-to-back when cut through with scissors.
+              Rotates cards 90° automatically when slot proportions differ so empty side margins are eliminated.
             </p>
           </div>
         </label>
+
+        <div className="border-t border-slate-800/80 pt-2.5">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isDuplexMirror}
+              onChange={(e) => setIsDuplexMirror(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded text-purple-600 bg-slate-800 border-slate-700 focus:ring-purple-500 accent-purple-600"
+            />
+            <div>
+              <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <span>Duplex Cut Mirroring (2-Sided Print)</span>
+                <span className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
+                  PRO TIP
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                Horizontally mirrors columns on back pages so cards align back-to-back when cut through with scissors.
+              </p>
+            </div>
+          </label>
+        </div>
       </div>
 
       {/* Page Numbers & Flow Order */}

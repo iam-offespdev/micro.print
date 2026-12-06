@@ -10,7 +10,7 @@ export default function SheetsPerPageSelector({
   selectedConfigId,
   setSelectedConfigId
 }) {
-  const currentCount = Math.max(2, Math.min(8, Number(sheetsPerPage) || 4));
+  const currentCount = Math.max(2, Math.min(10, Number(sheetsPerPage) || 4));
   const preset = GRID_PRESETS[currentCount];
 
   const sheetDescriptions = {
@@ -20,7 +20,9 @@ export default function SheetsPerPageSelector({
     5: { name: '5 Sheets / Page', badge: '5-Card Grid', note: 'Balanced 5-slot arrangement for chapters with 5 main units.' },
     6: { name: '6 Sheets / Page', badge: 'High Density', note: 'Compact 3×2 or 2×3 cards. Fits 6 full slides onto a single sheet of paper.' },
     7: { name: '7 Sheets / Page', badge: 'Dense 7-Up', note: '7 micro-cards balanced on an A4 sheet for maximum topic packing.' },
-    8: { name: '8 Sheets / Page', badge: 'Pocket Cheat Slips', note: 'Ultra-dense 2×4 or 4×2 micro cards. Perfect for wallet slips and formula cheats!' },
+    8: { name: '8 Sheets / Page', badge: 'Pocket Cheat Slips', note: 'Ultra-dense 4×2 or 2×4 micro cards. Perfect for wallet slips and formula cheats!' },
+    9: { name: '9 Sheets / Page', badge: '3×3 Compact Grid', note: 'Exact 3×3 square-balanced grid on Portrait A4 for crisp 9-card study sheets.' },
+    10: { name: '10 Sheets / Page', badge: 'Max Density 10-Up', note: 'Maximum 5×2 or 2×5 micro packing — fits 10 full pages onto a single A4 sheet!' },
   };
 
   return (
@@ -35,7 +37,7 @@ export default function SheetsPerPageSelector({
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               Sheets Per Page
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                Min 2 • Max 8
+                Min 2 • Max 10
               </span>
             </h3>
             <p className="text-xs text-slate-400">Choose how many A4 pages are packed onto 1 printed sheet</p>
@@ -48,9 +50,9 @@ export default function SheetsPerPageSelector({
         </div>
       </div>
 
-      {/* Button Row (2 to 8) */}
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-4">
-        {[2, 3, 4, 5, 6, 7, 8].map((num) => {
+      {/* Button Row (2 to 10) */}
+      <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5 mb-4">
+        {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
           const isSelected = currentCount === num;
           return (
             <button
@@ -60,7 +62,7 @@ export default function SheetsPerPageSelector({
                 setSheetsPerPage(num);
                 setSelectedConfigId(null); // reset to auto config for that count
               }}
-              className={`relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl font-bold transition-all ${
+              className={`relative flex flex-col items-center justify-center py-2 px-0.5 rounded-xl font-bold transition-all ${
                 isSelected
                   ? 'bg-gradient-to-b from-purple-600 to-indigo-700 text-white shadow-lg shadow-purple-600/30 border border-purple-400 scale-[1.03]'
                   : 'bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 hover:border-slate-600'
@@ -71,8 +73,8 @@ export default function SheetsPerPageSelector({
                   ★
                 </span>
               )}
-              <span className="text-base sm:text-lg">{num}</span>
-              <span className="text-[10px] font-normal opacity-75">sheets</span>
+              <span className="text-sm sm:text-base">{num}</span>
+              <span className="text-[9px] font-normal opacity-75">sheets</span>
             </button>
           );
         })}
@@ -82,12 +84,12 @@ export default function SheetsPerPageSelector({
       <div className="space-y-2 mb-4">
         <div className="flex justify-between text-[11px] text-slate-400 font-mono">
           <span>Min: 2 per page</span>
-          <span>Max: 8 per page</span>
+          <span>Max: 10 per page</span>
         </div>
         <input
           type="range"
           min="2"
-          max="8"
+          max="10"
           step="1"
           value={currentCount}
           onChange={(e) => {

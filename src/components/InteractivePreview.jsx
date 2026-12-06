@@ -167,7 +167,7 @@ export default function InteractivePreview({
       </div>
 
       {/* Main Visual Preview Area */}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center min-h-[460px] bg-[#070b14] relative">
+      <div className="flex-1 overflow-auto p-2 sm:p-3 flex items-center justify-center min-h-[480px] bg-[#070b14] relative">
         {isProcessing && (
           <div className="absolute inset-0 bg-[#070b14]/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
             <div className="w-10 h-10 border-3 border-purple-500 border-t-transparent rounded-full animate-spin" />
@@ -194,16 +194,18 @@ export default function InteractivePreview({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-500 shadow-md shadow-purple-600/30 transition"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Load 8-Page Demo Study Material</span>
+              <span>Load 10-Page Demo Study Material</span>
             </button>
           </div>
         ) : (
-          <div className="relative group transition-all">
+          <div className="relative group transition-all w-full flex justify-center">
             {/* Realistic A4 Paper Shadow & Sheet Frame */}
-            <div className="p-1 sm:p-2 bg-slate-800/40 rounded-xl border border-slate-700/60 shadow-2xl">
+            <div className="p-1 bg-slate-800/40 rounded-lg border border-slate-700/60 shadow-2xl max-w-full">
               <canvas
                 ref={canvasRef}
-                className="rounded-sm bg-white shadow-xl block max-w-full transition-opacity"
+                className={`rounded-sm bg-white shadow-xl block transition-opacity ${
+                  scale <= 1.25 ? 'w-full h-auto' : 'max-w-none'
+                }`}
                 style={{
                   filter: filterMode === 'invert' ? 'invert(1) hue-rotate(180deg)' : undefined
                 }}

@@ -169,7 +169,7 @@ export async function generatePdfFromSyllabus({
 
   const A4_WIDTH = 595.28;
   const A4_HEIGHT = 841.89;
-  const MARGIN = 28;
+  const MARGIN = 12;
 
   const usableWidth = A4_WIDTH - 2 * MARGIN;
   const usableHeight = A4_HEIGHT - 2 * MARGIN;
@@ -199,7 +199,7 @@ export async function generatePdfFromSyllabus({
     sections.push(currentSection);
   }
 
-  const colGap = 14;
+  const colGap = 8;
   const colWidth = (usableWidth - (columns - 1) * colGap) / columns;
   const headerHeight = 44;
 
@@ -258,9 +258,12 @@ export async function generatePdfFromSyllabus({
   const maxCharsPerLine = Math.floor((colWidth - 10) / avgCharWidth);
 
   if (splitByTopic && sections.length > 1) {
-    // Each section gets its own dedicated card/page!
-    sections.forEach((sec, idx) => {
+    // Each section gets its own dedicated card/page with auto-fitted typography and balanced columns
+    sections.forEach((sec) => {
       startNewPage(`${sec.header}`);
+
+      const effectiveCols = Math.min(columns, Math.max(1, sec.items.length));
+      const effColWidth = (usableWidth - (effectiveCols - 1) * colGap) / effectiveCols;
 
       // Section intro banner
       const colX = MARGIN;
@@ -283,70 +286,130 @@ export async function generatePdfFromSyllabus({
       });
 
       cursorY -= (sectionHeaderSize + 16);
+      const colStartY = cursorY;
+      const availableColHeight = colStartY - (MARGIN + 38);
 
-      // Now lay out items across the columns
-      sec.items.forEach((item) => {
-        const words = item.split(' ');
-        let currentLine = '';
-        const wrappedLines = [];
+      // Helper to wrap items at a candidate font size
+      const wrapForSize = (pt) => {
+        const lineH = pt * 1.38;
+        const charW = pt * 0.49;
+        const maxCh = Math.max(16, Math.floor((effColWidth - 12) / charW));
+        const items = sec.items.map((item) => {
+          const words = item.split(' ');
+          let currentLine = '';
+          const wrappedLines = [];
 
-        for (const w of words) {
-          if ((currentLine + ' ' + w).length > maxCharsPerLine) {
-            if (currentLine) wrappedLines.push(currentLine);
-            currentLine = w;
-          } else {
-            currentLine = currentLine ? currentLine + ' ' + w : w;
+          for (const w of words) {
+            if ((currentLine + ' ' + w).length > maxCh) {
+              if (currentLine) wrappedLines.push(currentLine);
+              currentLine = w;
+            } else {
+              currentLine = currentLine ? currentLine + ' ' + w : w;
+            }
+          }
+          if (currentLine) wrappedLines.push(currentLine);
+
+          return {
+            lines: wrappedLines,
+            height: wrappedLines.length * lineH + pt * 0.65
+          };
+        });
+        return { items, lineH };
+      };
+
+      // Pick the largest comfortable font size up to 2.1x base fontSizePt that cleanly fits across effectiveCols
+      const maxCandidatePt = Math.min(14.5, fontSizePt * 2.15);
+      let chosenPt = fontSizePt;
+      let chosenLayout = wrapForSize(fontSizePt);
+
+      for (let testPt = maxCandidatePt; testPt >= fontSizePt; testPt -= 0.75) {
+        const layout = wrapForSize(testPt);
+        const totalH = layout.items.reduce((s, it) => s + it.height, 0);
+        // Simulate greedy column balance height
+        const targetH = totalH / effectiveCols;
+        let colIdx = 0;
+        let colUsed = 0;
+        let maxUsed = 0;
+        for (const it of layout.items) {
+          if (colIdx < effectiveCols - 1 && colUsed > 0 && (colUsed >= targetH || colUsed + it.height > availableColHeight)) {
+            maxUsed = Math.max(maxUsed, colUsed);
+            colIdx++;
+            colUsed = 0;
+          }
+          colUsed += it.height;
+        }
+        maxUsed = Math.max(maxUsed, colUsed);
+
+        if (maxUsed <= availableColHeight * 0.96) {
+          chosenPt = testPt;
+          chosenLayout = layout;
+          break;
+        }
+      }
+
+      const wrappedItems = chosenLayout.items;
+      const effLineHeight = chosenLayout.lineH;
+      const totalHeight = wrappedItems.reduce((sum, it) => sum + it.height, 0);
+      const targetColHeight = totalHeight / effectiveCols;
+      let usedInCol = 0;
+
+      // Lay out items evenly across columns
+      wrappedItems.forEach((it) => {
+        const overflowsBottom = cursorY - it.height < MARGIN + 38;
+        const shouldBalanceNextCol =
+          effectiveCols > 1 &&
+          currentColumn < effectiveCols - 1 &&
+          usedInCol > 0 &&
+          usedInCol >= targetColHeight;
+
+        if (overflowsBottom || shouldBalanceNextCol) {
+          if (currentColumn < effectiveCols - 1) {
+            currentColumn++;
+            cursorY = colStartY;
+            usedInCol = 0;
           }
         }
-        if (currentLine) wrappedLines.push(currentLine);
 
-        const itemTotalHeight = wrappedLines.length * bodyLineHeight + 4;
-        if (cursorY - itemTotalHeight < MARGIN + 40) {
-          currentColumn++;
-          if (currentColumn < columns) {
-            cursorY = A4_HEIGHT - MARGIN - headerHeight - 44;
-          }
-        }
-
-        const activeColX = MARGIN + currentColumn * (colWidth + colGap);
+        const activeColX = MARGIN + currentColumn * (effColWidth + colGap);
 
         // Bullet point
         currentPage.drawCircle({
           x: activeColX + 5,
-          y: cursorY - 4,
-          size: 1.6,
+          y: cursorY - chosenPt * 0.55,
+          size: Math.max(1.6, chosenPt * 0.18),
           color: rgb(0.5, 0.35, 0.85)
         });
 
-        wrappedLines.forEach((wLine) => {
+        it.lines.forEach((wLine) => {
           currentPage.drawText(wLine, {
-            x: activeColX + 11,
-            y: cursorY - fontSizePt,
-            size: fontSizePt,
+            x: activeColX + 12,
+            y: cursorY - chosenPt,
+            size: chosenPt,
             font: fontRegular,
             color: rgb(0.15, 0.15, 0.2)
           });
-          cursorY -= bodyLineHeight;
+          cursorY -= effLineHeight;
         });
 
-        cursorY -= 3;
+        cursorY -= chosenPt * 0.5;
+        usedInCol += it.height;
       });
 
       // Bottom quick-exam tips box
       currentPage.drawRectangle({
         x: MARGIN,
-        y: MARGIN + 6,
+        y: MARGIN + 4,
         width: usableWidth,
-        height: 32,
+        height: 28,
         color: rgb(0.97, 0.98, 1.0),
         borderColor: rgb(0.8, 0.82, 0.9),
         borderWidth: 0.75
       });
 
       currentPage.drawText(`EXAM TIP: Memorize formulas and solve at least 2 previous year questions for this unit.`, {
-        x: MARGIN + 10,
-        y: MARGIN + 18,
-        size: 7,
+        x: MARGIN + 8,
+        y: MARGIN + 14,
+        size: 7.5,
         font: fontBold,
         color: rgb(0.3, 0.3, 0.45)
       });

@@ -2,9 +2,9 @@ import { PDFDocument, rgb, degrees, LineCapStyle, StandardFonts } from 'pdf-lib'
 import { getGridSetup, calculateSheetSlots } from './gridCalculator.js';
 
 /**
- * Creates an instant sample A4 lecture notes PDF for testing
+ * Creates an instant sample A4 lecture notes PDF for testing (10 pages)
  */
-export async function createSampleLecturePdf(pageCount = 8) {
+export async function createSampleLecturePdf(pageCount = 10) {
   const doc = await PDFDocument.create();
   const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -77,18 +77,36 @@ export async function createSampleLecturePdf(pageCount = 8) {
         { h: "1. SOLID Principles", items: ["S - Single Responsibility: One class, one reason to change", "O - Open/Closed: Open for extension, closed for modification", "L - Liskov Substitution: Subclasses must be substitutable for base", "I - Interface Segregation: No client forced to depend on unused methods", "D - Dependency Inversion: Depend on abstractions, not concretions"] },
         { h: "2. Design Patterns", items: ["Singleton: Ensure only one instance globally", "Factory Method: Delegate object instantiation to subclasses", "Observer: One-to-many dependency, pub/sub notification", "Strategy: Encapsulate interchangeable algorithms into classes"] }
       ]
+    },
+    {
+      title: "Web Development & RESTful APIs",
+      subtitle: "HTTP Status Codes, React Lifecycle, JWT & Caching",
+      sections: [
+        { h: "1. HTTP Status & Methods", items: ["GET (Idempotent read) | POST (Create) | PUT (Replace) | PATCH (Modify)", "200 OK | 201 Created | 400 Bad Request | 401 Unauthorized | 403 Forbidden", "404 Not Found | 429 Too Many Requests | 500 Internal Server Error"] },
+        { h: "2. Security & Performance", items: ["JWT: Header.Payload.Signature (stateless auth in Authorization header)", "CORS: Access-Control-Allow-Origin verifies cross-origin client requests", "Optimizations: Code splitting, CDN edge caching, gzip/brotli compression"] }
+      ]
+    },
+    {
+      title: "Discrete Mathematics & Graph Theory",
+      subtitle: "Set Theory, Combinatorics, Euler & Hamiltonian Graphs",
+      sections: [
+        { h: "1. Combinatorics & Pigeonhole", items: ["Permutations P(n,r) = n!/(n-r)! | Combinations C(n,r) = n!/[r!(n-r)!]", "Pigeonhole Principle: If n+1 items put in n boxes, >=1 box has >=2 items", "Handshaking Lemma: Sum of degrees of all vertices = 2 * |Edges|"] },
+        { h: "2. Graph Properties", items: ["Euler Circuit exists iff graph is connected and every vertex has EVEN degree", "Planar Graph (Euler Formula): V - E + F = 2 (connected planar graph)", "Bipartite Graph: 2-colorable iff it contains NO odd-length cycles"] }
+      ]
     }
   ];
 
   for (let i = 0; i < pageCount; i++) {
     const page = doc.addPage([595.28, 841.89]); // A4 Portrait
     const topic = sampleTopics[i % sampleTopics.length];
+    const padX = 16;
+    const boxW = 595.28 - padX * 2;
     
-    // Draw page header box
+    // Draw page header box (compact side margins)
     page.drawRectangle({
-      x: 36,
-      y: 770,
-      width: 523.28,
+      x: padX,
+      y: 774,
+      width: boxW,
       height: 48,
       color: rgb(0.94, 0.96, 1.0),
       borderColor: rgb(0.5, 0.4, 0.9),
@@ -96,86 +114,86 @@ export async function createSampleLecturePdf(pageCount = 8) {
     });
 
     page.drawText(topic.title, {
-      x: 48,
-      y: 798,
+      x: padX + 10,
+      y: 802,
       size: 16,
       font: fontBold,
       color: rgb(0.15, 0.1, 0.5)
     });
 
     page.drawText(topic.subtitle + `  •  Page ${i + 1} of ${pageCount}`, {
-      x: 48,
-      y: 780,
+      x: padX + 10,
+      y: 784,
       size: 9,
       font: fontRegular,
       color: rgb(0.4, 0.4, 0.5)
     });
 
-    let currentY = 740;
+    let currentY = 744;
 
     topic.sections.forEach((sec) => {
       // Section header
       page.drawText(sec.h, {
-        x: 40,
+        x: padX + 4,
         y: currentY,
-        size: 12,
+        size: 12.5,
         font: fontBold,
         color: rgb(0.1, 0.1, 0.2)
       });
-      currentY -= 18;
+      currentY -= 19;
 
       sec.items.forEach((item) => {
         // Bullet
         page.drawCircle({
-          x: 46,
+          x: padX + 10,
           y: currentY + 3,
           size: 2,
           color: rgb(0.4, 0.3, 0.8)
         });
 
         page.drawText(item, {
-          x: 56,
+          x: padX + 20,
           y: currentY,
-          size: 9.5,
+          size: 10,
           font: fontRegular,
           color: rgb(0.2, 0.2, 0.25)
         });
-        currentY -= 16;
+        currentY -= 17;
       });
 
-      currentY -= 12;
+      currentY -= 14;
     });
 
     // Add study note box at bottom
     page.drawRectangle({
-      x: 36,
-      y: 50,
-      width: 523.28,
-      height: 60,
+      x: padX,
+      y: 32,
+      width: boxW,
+      height: 58,
       color: rgb(0.98, 0.98, 0.98),
       borderColor: rgb(0.8, 0.8, 0.8),
       borderWidth: 1,
     });
 
     page.drawText("EXAM QUICK RECALL CHECKLIST:", {
-      x: 48,
-      y: 92,
+      x: padX + 10,
+      y: 72,
       size: 8.5,
       font: fontBold,
       color: rgb(0.3, 0.3, 0.3)
     });
 
     page.drawText("1. Write units clearly.  2. State initial boundary conditions.  3. Double check powers of 10 and log base.", {
-      x: 48,
-      y: 74,
-      size: 8,
+      x: padX + 10,
+      y: 54,
+      size: 8.5,
       font: fontRegular,
       color: rgb(0.4, 0.4, 0.4)
     });
 
     page.drawText(`MicroPrint Reference Sheet Sample  |  Original Page #${i + 1}`, {
-      x: 48,
-      y: 58,
+      x: padX + 10,
+      y: 38,
       size: 7.5,
       font: fontRegular,
       color: rgb(0.6, 0.6, 0.6)
@@ -187,18 +205,19 @@ export async function createSampleLecturePdf(pageCount = 8) {
 
 /**
  * Main N-Up PDF Converter
- * Converts an input PDF into a micro-printing layout (min 2, max 8 sheets per page)
+ * Converts an input PDF into a micro-printing layout (min 2, max 10 sheets per page)
  */
 export async function generateNUpPdf({
   sourcePdfBytes,
   sheetsPerPage = 4,
   orientation = 'auto',
   configId = null,
-  marginMm = 4,
+  marginMm = 2,
   gapMm = 1,
   cutLinesStyle = 'dashed', // 'dashed', 'dotted', 'solid', 'none'
   isDuplexMirror = false,
   showPageNumbers = true,
+  autoRotate = true,
   pageOrder = 'horizontal', // 'horizontal' or 'vertical'
   selectedPages = null // null means all pages
 }) {
@@ -217,7 +236,7 @@ export async function generateNUpPdf({
     throw new Error("No pages selected to convert.");
   }
 
-  // Get grid configuration for target sheets per page (min 2, max 8)
+  // Get grid configuration for target sheets per page (min 2, max 10)
   const gridSetup = getGridSetup(sheetsPerPage, orientation, configId);
   const targetDoc = await PDFDocument.create();
   const fontBadge = await targetDoc.embedFont(StandardFonts.Helvetica);
@@ -226,7 +245,7 @@ export async function generateNUpPdf({
   // Embed source pages into target doc
   const embeddedPages = await targetDoc.embedPdf(sourceDoc, pagesToProcess);
 
-  const slotsPerSheet = gridSetup.cols * gridSetup.rows;
+  const slotsPerSheet = Math.min(gridSetup.maxSlots || (gridSetup.cols * gridSetup.rows), gridSetup.cols * gridSetup.rows);
   const totalSheets = Math.ceil(embeddedPages.length / slotsPerSheet);
 
   for (let sheetIdx = 0; sheetIdx < totalSheets; sheetIdx++) {
@@ -255,16 +274,20 @@ export async function generateNUpPdf({
       const origPageNum = pagesToProcess[pageIndexInProcess] + 1;
       const slot = slotInfo.slots[slotPos];
 
-      // Compute scale to fit inside slot while preserving aspect ratio
       const embWidth = embedded.width;
       const embHeight = embedded.height;
 
-      const scaleX = slot.width / embWidth;
-      const scaleY = slot.height / embHeight;
-      const scale = Math.min(scaleX, scaleY);
+      // Compute upright scale vs 90-deg rotated scale to eliminate side whitespace
+      const scaleNormal = Math.min(slot.width / embWidth, slot.height / embHeight);
+      const areaNormal = (embWidth * scaleNormal) * (embHeight * scaleNormal);
 
-      const scaledW = embWidth * scale;
-      const scaledH = embHeight * scale;
+      const scaleRot = Math.min(slot.width / embHeight, slot.height / embWidth);
+      const areaRot = (embHeight * scaleRot) * (embWidth * scaleRot);
+
+      const shouldRotate = autoRotate && (areaRot > areaNormal * 1.15);
+
+      const scaledW = shouldRotate ? (embHeight * scaleRot) : (embWidth * scaleNormal);
+      const scaledH = shouldRotate ? (embWidth * scaleRot) : (embHeight * scaleNormal);
 
       // Center within slot
       const posX = slot.x + (slot.width - scaledW) / 2;
@@ -281,31 +304,44 @@ export async function generateNUpPdf({
         borderWidth: 0.5
       });
 
-      // Draw embedded source page
-      targetPage.drawPage(embedded, {
-        x: posX,
-        y: posY,
-        width: scaledW,
-        height: scaledH,
-      });
-
-      // Optional tiny page index badge in top corner
-      if (showPageNumbers) {
-        targetPage.drawRectangle({
-          x: posX + 2,
-          y: posY + scaledH - 12,
-          width: 26,
-          height: 10,
-          color: rgb(0.9, 0.9, 0.95),
-          borderColor: rgb(0.7, 0.7, 0.8),
-          borderWidth: 0.5
+      // Draw embedded source page (upright or rotated -90 deg cleanly inside box)
+      if (shouldRotate) {
+        targetPage.drawPage(embedded, {
+          x: posX,
+          y: posY + scaledH,
+          width: scaledH,
+          height: scaledW,
+          rotate: degrees(-90),
         });
-        targetPage.drawText(`P.${origPageNum}`, {
-          x: posX + 4,
-          y: posY + scaledH - 10,
-          size: 6,
+      } else {
+        targetPage.drawPage(embedded, {
+          x: posX,
+          y: posY,
+          width: scaledW,
+          height: scaledH,
+        });
+      }
+
+      // Optional compact page index badge in top-right corner (avoids overlapping card title on left)
+      if (showPageNumbers) {
+        const badgeLabel = `P.${origPageNum}`;
+        const badgeW = origPageNum >= 10 ? 23 : 19;
+        const badgeH = 9;
+        targetPage.drawRectangle({
+          x: posX + scaledW - badgeW - 2,
+          y: posY + scaledH - badgeH - 2,
+          width: badgeW,
+          height: badgeH,
+          color: rgb(0.92, 0.92, 0.97),
+          borderColor: rgb(0.7, 0.7, 0.82),
+          borderWidth: 0.4
+        });
+        targetPage.drawText(badgeLabel, {
+          x: posX + scaledW - badgeW,
+          y: posY + scaledH - badgeH + 0.5,
+          size: 5.5,
           font: fontBadgeBold,
-          color: rgb(0.2, 0.2, 0.4)
+          color: rgb(0.2, 0.2, 0.45)
         });
       }
     }
