@@ -1,8 +1,8 @@
 # MicroPrint Studio (Cheatmaker Web App)
 
-A web application designed for students and educators to **convert standard A4 pages and lecture notes into ultra-compact micro-printing cheat sheets**, featuring **custom sheets-per-page options (min 2, max 8)**, duplex cut alignment, scissor guides, and high-contrast print filters.
+A web application designed for students and educators to **convert standard A4 pages and lecture notes into ultra-compact micro-printing cheat sheets**, featuring **custom Horizontal × Vertical vector layouts**, floating images, PDF password protection, duplex cut alignment, scissor guides, and high-contrast print filters.
 
-Inspired by [cheatmaker.versera.in](https://cheatmaker.versera.in/).
+**Live Demo:** [https://tranquil-granita-bdebe0.netlify.app/](https://tranquil-granita-bdebe0.netlify.app/)
 
 ---
 
@@ -55,7 +55,9 @@ An interactive segmented control and slider allows selecting exactly how many pa
 
 ### Development Server
 ```bash
-cd /home/abhishek/.gemini/antigravity/scratch/microprint-web
+git clone https://github.com/iam-offespdev/micro.print.git
+cd micro.print
+npm install
 npm run dev
 ```
 
